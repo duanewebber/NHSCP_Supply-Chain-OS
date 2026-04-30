@@ -1,0 +1,24 @@
+{
+  "name": "nhscp",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "db:push": "cd packages/database && pnpm prisma db push",
+    "db:migrate": "cd packages/database && pnpm prisma migrate dev",
+    "db:seed": "cd packages/database && pnpm prisma db seed",
+    "db:studio": "cd packages/database && pnpm prisma studio",
+    "db:reset": "cd packages/database && pnpm prisma migrate reset",
+    "db:generate": "cd packages/database && pnpm prisma generate"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "typescript": "^5.0.0"
+  },
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=20"
+  }
+}

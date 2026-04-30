@@ -1,0 +1,382 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── GEOGRAPHY ───────────────────────────────────────────────────────────────
+
+model Province {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  districts  District[]
+  warehouses Warehouse[]
+}
+
+model District {
+  id         String   @id @default(cuid())
+  name       String
+  code       String   @unique
+  provinceId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  province       Province         @relation(fields: [provinceId], references: [id])
+  municipalities Municipality[]
+  facilities     HealthFacility[]
+}
+
+model Municipality {
+  id         String           @id @default(cuid())
+  name       String
+  code       String           @unique
+  type       MunicipalityType
+  districtId String
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  district   District         @relation(fields: [districtId], references: [id])
+  facilities HealthFacility[]
+}
+
+enum MunicipalityType {
+  METROPOLITAN
+  LOCAL
+  DISTRICT_MANAGEMENT_AREA
+}
+
+// ─── FACILITIES ──────────────────────────────────────────────────────────────
+
+model HealthFacility {
+  id               String       @id @default(cuid())
+  name             String
+  facilityCode     String       @unique
+  type             FacilityType
+  tier             FacilityTier @default(STANDARD)
+  districtId       String
+  municipalityId   String?
+  address          String?
+  latitude         Float?
+  longitude        Float?
+  contactPerson    String?
+  phone            String?
+  email            String?
+  nacosaAffiliated Boolean      @default(false)
+  active           Boolean      @default(true)
+  onboarded        Boolean      @default(false)
+  deliveryZoneId   String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  district     District      @relation(fields: [districtId], references: [id])
+  municipality Municipality? @relation(fields: [municipalityId], references: [id])
+  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id])
+  stockLevels  StockLevel[]
+  orders       Order[]
+  deliveries   Delivery[]
+
+  @@index([districtId])
+  @@index([type])
+  @@index([active])
+  @@index([onboarded])
+}
+
+enum FacilityType {
+  CLINIC
+  COMMUNITY_HEALTH_CENTRE
+  DISTRICT_HOSPITAL
+  REGIONAL_HOSPITAL
+  TERTIARY_HOSPITAL
+  PROVINCIAL_DEPOT
+  NATIONAL_DEPOT
+  CBO
+}
+
+enum FacilityTier {
+  STANDARD
+  PRIORITY
+  REMOTE
+}
+
+// ─── WAREHOUSES ──────────────────────────────────────────────────────────────
+
+model Warehouse {
+  id               String        @id @default(cuid())
+  name             String
+  code             String        @unique
+  provinceId       String
+  address          String
+  latitude         Float?
+  longitude        Float?
+  type             WarehouseType @default(REGIONAL_HUB)
+  active           Boolean       @default(false)
+  totalCapacityCbm Float?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  province      Province       @relation(fields: [provinceId], references: [id])
+  stockLevels   StockLevel[]
+  deliveries    Delivery[]
+  deliveryZones DeliveryZone[]
+}
+
+enum WarehouseType {
+  NATIONAL_DC
+  REGIONAL_HUB
+  PROVINCIAL_STORE
+}
+
+model DeliveryZone {
+  id          String @id @default(cuid())
+  name        String
+  warehouseId String
+
+  warehouse  Warehouse        @relation(fields: [warehouseId], references: [id])
+  facilities HealthFacility[]
+}
+
+// ─── PRODUCTS ─────────────────────────────────────────────────────────────────
+
+model Product {
+  id              String          @id @default(cuid())
+  name            String
+  sku             String          @unique
+  category        ProductCategory
+  tenderRef       String?
+  manufacturer    String?
+  countryOfOrigin String?
+  shelfLifeDays   Int
+  minStorageTempC Float?
+  maxStorageTempC Float?
+  unitOfMeasure   String          @default("EACH")
+  unitsPerCarton  Int             @default(1)
+  active          Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  stockLevels   StockLevel[]
+  orderLines    OrderLine[]
+  deliveryLines DeliveryLine[]
+
+  @@index([category])
+  @@index([tenderRef])
+}
+
+enum ProductCategory {
+  MALE_CONDOM
+  FEMALE_CONDOM
+  LUBRICANT
+  HIV_TEST_KIT
+  OTHER_PREVENTION
+  MEDICINE
+}
+
+// ─── INVENTORY ───────────────────────────────────────────────────────────────
+
+model StockLevel {
+  id                String   @id @default(cuid())
+  productId         String
+  warehouseId       String?
+  facilityId        String?
+  batchNumber       String
+  expiryDate        DateTime
+  quantityOnHand    Int      @default(0)
+  quantityAllocated Int      @default(0)
+  reorderPoint      Int?
+  reorderQuantity   Int?
+  receivedAt        DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  product   Product         @relation(fields: [productId], references: [id])
+  warehouse Warehouse?      @relation(fields: [warehouseId], references: [id])
+  facility  HealthFacility? @relation(fields: [facilityId], references: [id])
+
+  @@unique([productId, warehouseId, batchNumber])
+  @@unique([productId, facilityId, batchNumber])
+  @@index([expiryDate])
+  @@index([batchNumber])
+}
+
+// ─── ORDERS ──────────────────────────────────────────────────────────────────
+
+model Order {
+  id          String      @id @default(cuid())
+  orderRef    String      @unique @default(cuid())
+  facilityId  String
+  status      OrderStatus @default(DRAFT)
+  submittedAt DateTime?
+  requiredBy  DateTime?
+  approvedAt  DateTime?
+  approvedBy  String?
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  facility   HealthFacility @relation(fields: [facilityId], references: [id])
+  lines      OrderLine[]
+  deliveries Delivery[]
+
+  @@index([status])
+  @@index([facilityId])
+}
+
+enum OrderStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  ALLOCATED
+  DISPATCHED
+  PARTIALLY_DELIVERED
+  DELIVERED
+  CANCELLED
+}
+
+model OrderLine {
+  id                String @id @default(cuid())
+  orderId           String
+  productId         String
+  quantityRequested Int
+  quantityApproved  Int?
+  quantityAllocated Int?
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+// ─── DELIVERIES ──────────────────────────────────────────────────────────────
+
+model Delivery {
+  id               String         @id @default(cuid())
+  deliveryRef      String         @unique @default(cuid())
+  orderId          String?
+  warehouseId      String
+  facilityId       String
+  status           DeliveryStatus @default(PENDING)
+  driverName       String?
+  driverPhone      String?
+  vehicleReg       String?
+  dispatchedAt     DateTime?
+  estimatedArrival DateTime?
+  arrivedAt        DateTime?
+  podSigneeName    String?
+  podSignedAt      DateTime?
+  podPhotoUrl      String?
+  podNotes         String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  order     Order?         @relation(fields: [orderId], references: [id])
+  warehouse Warehouse      @relation(fields: [warehouseId], references: [id])
+  facility  HealthFacility @relation(fields: [facilityId], references: [id])
+  lines     DeliveryLine[]
+
+  @@index([status])
+  @@index([facilityId])
+  @@index([dispatchedAt])
+}
+
+enum DeliveryStatus {
+  PENDING
+  DISPATCHED
+  IN_TRANSIT
+  ARRIVED
+  DELIVERED
+  FAILED
+  RETURNED
+}
+
+model DeliveryLine {
+  id                 String @id @default(cuid())
+  deliveryId         String
+  productId          String
+  batchNumber        String
+  quantityDispatched Int
+  quantityReceived   Int?
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id])
+}
+
+// ─── ALERTS ──────────────────────────────────────────────────────────────────
+
+model Alert {
+  id             String        @id @default(cuid())
+  type           AlertType
+  severity       AlertSeverity
+  facilityId     String?
+  warehouseId    String?
+  productId      String?
+  title          String
+  message        String
+  acknowledgedAt DateTime?
+  acknowledgedBy String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([type])
+  @@index([severity])
+  @@index([resolvedAt])
+}
+
+enum AlertType {
+  STOCKOUT
+  LOW_STOCK
+  EXPIRY_IMMINENT
+  EXPIRY_WARNING
+  EXPIRY_NOTICE
+  DELIVERY_OVERDUE
+  DELIVERY_SLA_BREACH
+  ORDER_PENDING_APPROVAL
+}
+
+enum AlertSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+// ─── USERS ───────────────────────────────────────────────────────────────────
+// Auth is handled by Supabase Auth. This table extends auth.users with
+// app-specific profile data. id matches auth.users.id exactly.
+
+model UserProfile {
+  id          String    @id
+  email       String    @unique
+  name        String
+  phone       String?
+  role        UserRole
+  provinceId  String?
+  districtId  String?
+  facilityId  String?
+  warehouseId String?
+  active      Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([role])
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  NDOH_OBSERVER
+  PROVINCIAL_MANAGER
+  DISTRICT_OFFICER
+  FACILITY_CLERK
+  WAREHOUSE_OPERATOR
+  DRIVER
+  NACOSA_PARTNER
+  CSF_TECHNICAL
+}
