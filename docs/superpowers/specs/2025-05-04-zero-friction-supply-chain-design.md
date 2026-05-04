@@ -5,7 +5,11 @@
 
 > **Platform identity:** This is not an NHSCP-specific tool. It is a **product-agnostic health supply chain platform** that happens to be piloted with condoms in the Eastern Cape. Every architectural decision must hold for ARVs, PPE, vaccines, surgical consumables, or any other health commodity or service programme.
 
-> **Batho Pele's role:** Batho Pele is the **programme operator** — they run programmes on the platform. They are not a customer. The platform's commercial value flows from connecting donors (who need measurable outcomes) to programmes (that can now prove impact). Batho Pele earns by running programmes well; the platform earns by being the trusted infrastructure through which donor capital flows.
+> **Corporate structure:**
+> - **Batho Pele Group** = Platform owner. They build, own and operate the SaaS platform.
+> - **Empuma Batho Pele JV** = A joint venture (including Batho Pele Group) awarded part of the RT75-2025 National Treasury transversal contract. They are **Operator #1** — the first programme run on the platform.
+> - **Other RT75-2025 awardees** = Up to 24 other companies awarded portions of RT75-2025. Currently managing with spreadsheets and email. Every one of them is a potential operator on the platform.
+> - **The opportunity:** If Batho Pele Group captures even half the RT75-2025 awardees as platform operators, they own the digital backbone of the entire national condom programme — and NDoH/Treasury get unified visibility across all operators for the first time.
 
 ---
 
@@ -25,7 +29,33 @@ If a feature fails any test, redesign it until it passes all five.
 
 ---
 
-## 2. The Commercial Engine
+## 2. Platform Strategy — The RT75-2025 Land & Expand Play
+
+### Phase 1 — Prove it (EC Pilot, Empuma Batho Pele JV)
+Empuma Batho Pele JV runs their Eastern Cape allocation of RT75-2025 through the platform. Every supply chain step — supplier declarations, POs, SABS tracking, shipment, demand windows, digital POD, auto-reporting — is live and working. NDoH and Treasury can see real programme data in real time for the first time.
+
+### Phase 2 — Expand within RT75-2025
+Batho Pele Group approaches the other 24 RT75-2025 awardees: *"We built the infrastructure. Use it. Pay a monthly operator fee. Your reporting obligations to NDoH and Treasury are automatically met."*
+
+The pitch writes itself:
+- Zero reporting effort — platform generates NDoH/Treasury reports automatically
+- Donor-ready impact dashboards included
+- No IT department needed — magic links, no software to install
+- NDoH/Treasury will start asking why other awardees aren't on it once they see the unified view
+
+**NDoH/Treasury as an accelerant:** Once they have a unified dashboard across 5+ operators, they will informally (and eventually formally) push all RT75-2025 awardees toward the platform. Government loves consolidated visibility.
+
+### Phase 3 — Expand beyond RT75-2025
+- Other health commodity contracts (ARVs, PPE, vaccines)
+- Other African health ministries facing the same supply chain visibility problem
+- Donor-mandated platform adoption (PEPFAR, Gates require outcome data — platform delivers it)
+
+### The moat
+Once an awardee is on the platform, their historical data, their supplier relationships, their participant contacts, and their donor reporting are all inside the system. Switching back to email and spreadsheets means losing all of that. The platform gets stickier with every delivery completed.
+
+---
+
+## 3. The Commercial Engine
 
 The platform's ultimate purpose is to **make donor funding flow through health supply chain programmes** by providing what no other distributor can: measurable, real-time, verifiable proof of impact — across any health commodity.
 
@@ -96,9 +126,11 @@ Top-level container. Everything in the platform belongs to a Programme. The pilo
 
 ### Operator
 ```
-id, name, contactName, contactEmail, contactPhone, active, createdAt
+id, name, legalEntity, contractRef (e.g. RT75-2025),
+contactName, contactEmail, contactPhone,
+active, createdAt
 ```
-The entity that runs a Programme. Batho Pele is the first Operator. In future, other NPOs, government entities, or logistics companies can be Operators running their own Programmes. Operators log into the platform with full admin access scoped to their Programmes only.
+The entity that runs Programmes on the platform. **Operator #1 is Empuma Batho Pele JV** (running the NHSCP EC pilot). Each of the other 24 RT75-2025 awardees would be a separate Operator with their own Programmes, suppliers, participants and data — fully isolated via RLS but visible in aggregate to NDoH/Treasury across all operators. Batho Pele Group (platform owner) has a super-admin role that sits above all Operators.
 
 ### Supplier
 ```
@@ -302,11 +334,19 @@ Read-only link (no login) sent with each order confirmation:
 - Contact details for Batho Pele if they need to amend
 
 ### 7.3 NDoH & National Treasury Dashboard (`/treasury`)
-Currently empty — to be built:
+Currently empty — to be built. This is the most powerful tool for platform adoption: once NDoH/Treasury see unified data across operators, every non-participating awardee becomes conspicuously absent.
+
+**Single-operator view (Phase 1):**
 - Programme summary: total units procured, distributed, by province
 - Financial summary: total spend, cost per unit, spend by supplier
 - Compliance summary: SABS pass rate, on-time delivery rate
 - Exportable audit report (PDF + CSV) — on demand, no manual preparation
+
+**Multi-operator view (Phase 2+, as more RT75-2025 awardees join):**
+- Side-by-side performance across all operators on the platform
+- National totals: units distributed across all participating programmes
+- Operator response rates, SABS compliance, on-time delivery — comparable at a glance
+- Any operator not on the platform simply doesn't appear — creating natural pressure to join
 
 ### 7.4 Donor Impact Dashboard (`/donor/[grantRef]`)
 Protected by simple token (not full auth — just a read-only grant link):
