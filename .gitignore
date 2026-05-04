@@ -34,3 +34,7 @@ pnpm-debug.log*
 
 # Test
 coverage/
+.worktrees/
+
+# Git worktrees
+.worktrees/
