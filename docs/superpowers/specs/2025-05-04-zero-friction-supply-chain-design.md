@@ -1,7 +1,11 @@
-# NHSCP Zero-Friction Supply Chain Platform — Design Spec
+# Zero-Friction Health Supply Chain Platform — Design Spec
 **Date:** 2025-05-04  
-**Pilot:** Eastern Cape · Provincial + District procurement  
+**Pilot:** NHSCP · Eastern Cape · Provincial + District procurement  
 **Stack:** Next.js · Prisma · Supabase (existing)
+
+> **Platform identity:** This is not an NHSCP-specific tool. It is a **product-agnostic health supply chain platform** that happens to be piloted with condoms in the Eastern Cape. Every architectural decision must hold for ARVs, PPE, vaccines, surgical consumables, or any other health commodity or service programme.
+
+> **Batho Pele's role:** Batho Pele is the **programme operator** — they run programmes on the platform. They are not a customer. The platform's commercial value flows from connecting donors (who need measurable outcomes) to programmes (that can now prove impact). Batho Pele earns by running programmes well; the platform earns by being the trusted infrastructure through which donor capital flows.
 
 ---
 
@@ -23,21 +27,25 @@ If a feature fails any test, redesign it until it passes all five.
 
 ## 2. The Commercial Engine
 
-The platform's ultimate purpose is to **make donor funding flow through NHSCP** by providing what no other distributor can: measurable, real-time, verifiable proof of impact.
+The platform's ultimate purpose is to **make donor funding flow through health supply chain programmes** by providing what no other distributor can: measurable, real-time, verifiable proof of impact — across any health commodity.
 
 Donors (PEPFAR, Gates, USAID, etc.) currently face:
 - No last-mile delivery proof
 - Backwards-looking quarterly reports
 - No quality assurance visibility
 - Inability to attribute impact to their specific funding
+- No way to fund across multiple commodity types through one trusted channel
 
-NHSCP's platform gives them:
-- Digital POD from every facility, timestamped
+The platform gives them:
+- Digital POD from every facility, timestamped, per programme
 - Live donor dashboard: units funded → delivered → consumed → beneficiaries reached
 - Cost per unit and cost per beneficiary, calculated automatically
-- SABS compliance certificate linked to every funded shipment
+- SABS/quality compliance certificate linked to every funded shipment
+- One login to see impact across multiple programmes (condoms, ARVs, PPE — whatever they fund)
 
-**The flywheel:** More donors → more provinces onboarded → more impact data → more proof → more donors. The data moat compounds with every delivery.
+**The flywheel:** More donors fund through the platform → more programmes onboarded → more impact data generated → stronger proof of outcomes → more donors choose this channel over alternatives.
+
+**Why Batho Pele wins as operator:** By running programmes on the platform, Batho Pele offers donors something no competitor can — a single, auditable, real-time window into how their money moves from grant to last-mile delivery. That's the competitive moat. The platform is the infrastructure that makes Batho Pele the preferred operator for any health commodity programme in South Africa and beyond.
 
 ---
 
@@ -77,6 +85,21 @@ Auto-reports generated for NDoH, Treasury, Donors
 
 The following tables are added to the existing Prisma schema. Existing tables (Product, HealthFacility, District, Order, OrderLine, Delivery, StockLevel, ConsumptionLog) remain unchanged.
 
+**Product-agnostic design rule:** Every supply chain entity (Declaration, PO, Shipment, DemandWindow, Order) is linked to a `Programme` and a `Product`. The platform's logic never hardcodes a commodity type. Adding a new programme (ARVs, PPE, etc.) means adding data — not changing code.
+
+### Programme
+```
+id, name, slug, description, commodityType (CONDOMS | ARVS | PPE | VACCINES | OTHER),
+operatorId (→ Operator), active, startDate, endDate, createdAt
+```
+Top-level container. Everything in the platform belongs to a Programme. The pilot programme is NHSCP (condoms, EC). A second programme could be "EC ARV Distribution" or "National PPE Programme" — same platform, different Programme record.
+
+### Operator
+```
+id, name, contactName, contactEmail, contactPhone, active, createdAt
+```
+The entity that runs a Programme. Batho Pele is the first Operator. In future, other NPOs, government entities, or logistics companies can be Operators running their own Programmes. Operators log into the platform with full admin access scoped to their Programmes only.
+
 ### Supplier
 ```
 id, name, country, contactName, contactEmail, contactPhone,
@@ -87,17 +110,17 @@ active, createdAt
 
 ### SupplierDeclaration
 ```
-id, supplierId, productId, quantityAvailable, unitPrice, currency,
+id, supplierId, programmeId, productId, quantityAvailable, unitPrice, currency,
 expiryDate, sabsBatchRef (optional — if batch already tested),
 availableFrom, availableUntil,
 status (OPEN | WITHDRAWN | PO_PLACED | EXPIRED),
 notes, createdAt, updatedAt
 ```
-A supplier declares stock they have available to sell. Multiple declarations can be open at once (different products or batches). Batho Pele places a PO against a declaration, moving its status to `PO_PLACED`. Declarations expire automatically at `availableUntil` if no PO is placed. All active declarations are visible to Batho Pele; aggregate pipeline totals visible to NDoH/Treasury.
+A supplier declares stock they have available to sell. Multiple declarations can be open at once (different products, batches, or programmes). The Operator places a PO against a declaration, moving its status to `PO_PLACED`. Declarations expire automatically at `availableUntil` if no PO is placed. All active declarations are visible to the Operator; aggregate pipeline totals visible to NDoH/Treasury scoped per Programme.
 
 ### PurchaseOrder
 ```
-id, poRef, supplierId, productId, quantityOrdered, unitPrice, currency,
+id, poRef, programmeId, supplierId, productId, quantityOrdered, unitPrice, currency,
 status (DRAFT | PLACED | SABS_PENDING | SABS_PASSED | SABS_FAILED | SHIPPING | DELIVERED | CLOSED),
 placedAt, requiredBy, notes, createdAt, updatedAt
 ```
@@ -122,12 +145,12 @@ When status transitions to `IN_TRANSIT`, a database trigger (or server action) a
 
 ### DemandWindow
 ```
-id, shipmentId, opensAt, closesAt,
+id, shipmentId, programmeId, opensAt, closesAt,
 notifyLevel (PROVINCE | DISTRICT | BOTH),
 status (OPEN | CLOSED | CANCELLED),
 totalQuantityAvailable, notes, createdAt
 ```
-One DemandWindow per Shipment. `notifyLevel` set by Batho Pele — controls which Participant tier receives magic links.
+One DemandWindow per Shipment. `notifyLevel` set by the Operator — controls which Participant tier receives magic links.
 
 ### Participant
 ```
@@ -354,11 +377,13 @@ Priority: unblock the EC pilot immediately.
 - Auto-generated monthly and quarterly reports
 
 ### Sprint 3 — Scale (weeks 17+)
-- DonorGrant table: link grants to POs for per-grant impact
-- Multi-programme support (programme_id on all records)
-- Additional provinces onboarding
-- Province/District self-registration flow (magic onboarding link)
-- Mobile-optimised consumption reporting (pre-filled forms)
+- DonorGrant table: link grants to specific Programmes and POs for per-grant impact
+- Second Programme onboarded (e.g. EC ARV distribution or PPE) — proves product-agnostic design
+- Additional provinces onboarding to NHSCP
+- Operator self-service: create a new Programme, add products, onboard suppliers and participants
+- Province/District self-registration flow (magic onboarding link — no manual setup)
+- Mobile-optimised consumption reporting (pre-filled forms, works offline)
+- Multi-programme donor dashboard: donor sees impact across all programmes they fund in one view
 
 ---
 
@@ -368,8 +393,9 @@ Priority: unblock the EC pilot immediately.
 - **Public routes:** `/order/[token]` and `/pod/[token]` bypass Supabase auth middleware — token is the credential
 - **Notifications:** Fire as background jobs (Next.js route handler with `waitUntil` or Supabase Edge Function)
 - **File storage:** Supabase Storage for SABS certificates, POD photos — private bucket, signed URLs
-- **Multi-tenancy prep:** Add `programme_id` field to PO, Shipment, DemandWindow from Sprint 1 — defaults to NHSCP, extensible later
-- **No new auth required:** Province/District participants never create accounts. Magic links are the credential.
+- **Programme-first from Sprint 1:** Every record carries `programme_id` from day one. No retrofit needed. Adding a new programme is adding a row in the Programme table and seeding its products, suppliers and participants.
+- **No new auth required for participants:** Province/District contacts and facility staff never create accounts. Magic links are their credential. Only Suppliers and Operators log in with passwords.
+- **Operator scoping:** All Supabase RLS policies are scoped by `operator_id`. An Operator can only see and manage their own Programmes, Suppliers, Participants and data.
 
 ---
 
