@@ -44,7 +44,11 @@ NHSCP's platform gives them:
 ## 3. The Actual Supply Chain (EC Pilot)
 
 ```
-Batho Pele places PO with supplier (e.g. Cupid, India)
+Supplier logs into Supplier Portal → declares stock availability
+(product, quantity, price, expiry date, SABS batch ref, offer window)
+    ↓
+Batho Pele reviews all supplier declarations on dashboard
+→ selects supplier → places PO against declaration
     ↓
 SABS sampling agent selects batch → sends to SABS lab
     ↓
@@ -65,6 +69,8 @@ Facility signs digital POD → consumption reporting
 Auto-reports generated for NDoH, Treasury, Donors
 ```
 
+**Visibility note:** All active supplier declarations are visible to Batho Pele at all times. NDoH/Treasury can see the aggregate pipeline (how much stock is coming, from which suppliers, at what price) without seeing commercially sensitive supplier details. This gives the programme real pipeline visibility weeks before stock ships.
+
 ---
 
 ## 4. Data Model — New Tables
@@ -73,9 +79,21 @@ The following tables are added to the existing Prisma schema. Existing tables (P
 
 ### Supplier
 ```
-id, name, country, contactName, contactEmail, contactPhone, active, createdAt
+id, name, country, contactName, contactEmail, contactPhone,
+supabaseUserId (→ auth.users, nullable — for portal login),
+active, createdAt
 ```
-25 awarded suppliers under RT75-2025. Country field supports both local and international (India, etc.).
+25 awarded suppliers under RT75-2025. Country field supports both local and international (India, etc.). Suppliers have Supabase auth accounts so they can log into the Supplier Portal directly.
+
+### SupplierDeclaration
+```
+id, supplierId, productId, quantityAvailable, unitPrice, currency,
+expiryDate, sabsBatchRef (optional — if batch already tested),
+availableFrom, availableUntil,
+status (OPEN | WITHDRAWN | PO_PLACED | EXPIRED),
+notes, createdAt, updatedAt
+```
+A supplier declares stock they have available to sell. Multiple declarations can be open at once (different products or batches). Batho Pele places a PO against a declaration, moving its status to `PO_PLACED`. Declarations expire automatically at `availableUntil` if no PO is placed. All active declarations are visible to Batho Pele; aggregate pipeline totals visible to NDoH/Treasury.
 
 ### PurchaseOrder
 ```
@@ -138,6 +156,26 @@ Links donor funding to specific purchase orders, enabling per-grant impact repor
 ---
 
 ## 5. Supply Chain Modules
+
+### 5.0 Supplier Portal (`/supplier`)
+**Who:** Awarded suppliers (authenticated via Supabase — email/password)  
+**Why:** Suppliers declare what stock they have available so Batho Pele and oversight stakeholders have pipeline visibility before a PO is placed.
+
+**Supplier experience:**
+1. Supplier logs into `/supplier` with their platform credentials
+2. Sees dashboard: their open declarations, POs placed against their stock, payment status
+3. Creates a new declaration: product → quantity → price → expiry date → availability window → submit
+4. Declaration immediately appears in Batho Pele's stock pipeline view
+5. When Batho Pele places a PO, supplier is notified via email; declaration moves to `PO_PLACED`
+6. Supplier can track their PO through SABS → shipping → delivered status
+
+**Batho Pele view of declarations:**
+- Table of all open declarations across all 25 suppliers
+- Columns: Supplier, Product, Quantity, Unit Price, Expiry Date, Available Until, Status
+- One-click "Place PO" against any declaration — pre-fills PO form with supplier/product/quantity/price
+- Total pipeline quantity visible per product: "3.2M units of Male Condoms available across 4 suppliers"
+
+**Auth note:** Suppliers are the only external party with platform accounts. All other external participants (Province/District ordering, Facility POD) use magic links — no accounts needed.
 
 ### 5.1 Purchase Order Module
 **Who:** Batho Pele internal only  
@@ -218,6 +256,13 @@ Two-tier logic:
 
 ## 7. Stakeholder Dashboards
 
+### 7.0 Supplier Dashboard (`/supplier`)
+Supplier-facing, authenticated:
+- Open declarations: status, quantity remaining, days until expiry
+- POs placed against their stock: status (SABS pending / shipping / delivered)
+- Historical: past POs, delivery confirmations, payment records
+- Quick action: "Declare new stock availability"
+
 ### 7.1 Batho Pele — Control Tower (enhanced existing dashboard)
 Full supply chain view:
 - Active POs by status (SABS pending, shipping, awaiting clearance)
@@ -257,6 +302,9 @@ All notifications are automated — Batho Pele does not manually send messages.
 
 | Trigger | Recipients | Channel | Content |
 |---------|-----------|---------|---------|
+| Supplier submits new declaration | Batho Pele | Email | Supplier name, product, quantity, price, expiry — review now |
+| Declaration expiring in 48hrs (no PO placed) | Batho Pele | Email | Reminder to act before declaration expires |
+| PO placed against declaration | Supplier | Email | PO reference, quantity confirmed, next steps (SABS sampling) |
 | Shipment → IN_TRANSIT | All active Participants | WhatsApp + Email | Stock available, ordering window open, magic link, deadline |
 | T-24hrs before window closes | Participants who haven't ordered | WhatsApp | Reminder + link |
 | T-4hrs before window closes | Participants who haven't ordered | WhatsApp | Final reminder |
@@ -296,7 +344,9 @@ Priority: unblock the EC pilot immediately.
 - Digital POD (`/pod/[token]`)
 
 ### Sprint 2 — Full Supply Chain Visibility (weeks 5–16)
-- Supplier + PurchaseOrder + SabsBatch + Shipment tables and UI
+- Supplier + SupplierDeclaration + PurchaseOrder + SabsBatch + Shipment tables and UI
+- Supplier Portal: login, declare availability, track PO status
+- Batho Pele: declarations pipeline view, one-click PO from declaration
 - Auto-trigger demand window when Shipment → IN_TRANSIT
 - SABS certificate upload + storage
 - NDoH/Treasury dashboard
@@ -325,7 +375,6 @@ Priority: unblock the EC pilot immediately.
 
 ## 12. Out of Scope (this spec)
 
-- Supplier portal (suppliers submitting their own availability) — current flow has Batho Pele placing POs proactively
 - Direct facility ordering (facilities order via Province/District in EC pilot)
 - Payment processing
 - Inventory management at facility level (consumption logging exists; stock level tracking is separate)
