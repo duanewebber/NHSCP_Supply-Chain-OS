@@ -1,11 +1,13 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
 }
 
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+  schemas   = ["public", "auth"]
 }
 
 // ─── GEOGRAPHY ───────────────────────────────────────────────────────────────
@@ -19,6 +21,8 @@ model Province {
 
   districts  District[]
   warehouses Warehouse[]
+
+  @@schema("public")
 }
 
 model District {
@@ -32,6 +36,8 @@ model District {
   province       Province         @relation(fields: [provinceId], references: [id])
   municipalities Municipality[]
   facilities     HealthFacility[]
+
+  @@schema("public")
 }
 
 model Municipality {
@@ -45,12 +51,16 @@ model Municipality {
 
   district   District         @relation(fields: [districtId], references: [id])
   facilities HealthFacility[]
+
+  @@schema("public")
 }
 
 enum MunicipalityType {
   METROPOLITAN
   LOCAL
   DISTRICT_MANAGEMENT_AREA
+
+  @@schema("public")
 }
 
 // ─── FACILITIES ──────────────────────────────────────────────────────────────
@@ -79,14 +89,16 @@ model HealthFacility {
   district     District      @relation(fields: [districtId], references: [id])
   municipality Municipality? @relation(fields: [municipalityId], references: [id])
   deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id])
-  stockLevels  StockLevel[]
-  orders       Order[]
-  deliveries   Delivery[]
+  stockLevels      StockLevel[]
+  orders           Order[]
+  deliveries       Delivery[]
+  consumptionLogs  ConsumptionLog[]
 
   @@index([districtId])
   @@index([type])
   @@index([active])
   @@index([onboarded])
+  @@schema("public")
 }
 
 enum FacilityType {
@@ -98,12 +110,16 @@ enum FacilityType {
   PROVINCIAL_DEPOT
   NATIONAL_DEPOT
   CBO
+
+  @@schema("public")
 }
 
 enum FacilityTier {
   STANDARD
   PRIORITY
   REMOTE
+
+  @@schema("public")
 }
 
 // ─── WAREHOUSES ──────────────────────────────────────────────────────────────
@@ -122,16 +138,21 @@ model Warehouse {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  province      Province       @relation(fields: [provinceId], references: [id])
-  stockLevels   StockLevel[]
-  deliveries    Delivery[]
-  deliveryZones DeliveryZone[]
+  province            Province                   @relation(fields: [provinceId], references: [id])
+  stockLevels         StockLevel[]
+  deliveries          Delivery[]
+  deliveryZones       DeliveryZone[]
+  stockDeclarations   SupplierStockDeclaration[]
+
+  @@schema("public")
 }
 
 enum WarehouseType {
   NATIONAL_DC
   REGIONAL_HUB
   PROVINCIAL_STORE
+
+  @@schema("public")
 }
 
 model DeliveryZone {
@@ -141,6 +162,8 @@ model DeliveryZone {
 
   warehouse  Warehouse        @relation(fields: [warehouseId], references: [id])
   facilities HealthFacility[]
+
+  @@schema("public")
 }
 
 // ─── PRODUCTS ─────────────────────────────────────────────────────────────────
@@ -162,12 +185,16 @@ model Product {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  stockLevels   StockLevel[]
-  orderLines    OrderLine[]
-  deliveryLines DeliveryLine[]
+  stockLevels       StockLevel[]
+  orderLines        OrderLine[]
+  deliveryLines     DeliveryLine[]
+  contractLines     ContractLine[]
+  stockDeclarations SupplierStockDeclaration[]
+  consumptionLogs   ConsumptionLog[]
 
   @@index([category])
   @@index([tenderRef])
+  @@schema("public")
 }
 
 enum ProductCategory {
@@ -177,6 +204,8 @@ enum ProductCategory {
   HIV_TEST_KIT
   OTHER_PREVENTION
   MEDICINE
+
+  @@schema("public")
 }
 
 // ─── INVENTORY ───────────────────────────────────────────────────────────────
@@ -203,6 +232,7 @@ model StockLevel {
   @@unique([productId, facilityId, batchNumber])
   @@index([expiryDate])
   @@index([batchNumber])
+  @@schema("public")
 }
 
 // ─── ORDERS ──────────────────────────────────────────────────────────────────
@@ -211,6 +241,8 @@ model Order {
   id          String      @id @default(cuid())
   orderRef    String      @unique @default(cuid())
   facilityId  String
+  programmeId String?
+  fundId      String?
   status      OrderStatus @default(DRAFT)
   submittedAt DateTime?
   requiredBy  DateTime?
@@ -221,11 +253,16 @@ model Order {
   updatedAt   DateTime    @updatedAt
 
   facility   HealthFacility @relation(fields: [facilityId], references: [id])
+  programme  Programme?     @relation(fields: [programmeId], references: [id])
+  fund       Fund?          @relation(fields: [fundId], references: [id])
   lines      OrderLine[]
   deliveries Delivery[]
 
   @@index([status])
   @@index([facilityId])
+  @@index([programmeId])
+  @@index([fundId])
+  @@schema("public")
 }
 
 enum OrderStatus {
@@ -238,6 +275,8 @@ enum OrderStatus {
   PARTIALLY_DELIVERED
   DELIVERED
   CANCELLED
+
+  @@schema("public")
 }
 
 model OrderLine {
@@ -250,6 +289,8 @@ model OrderLine {
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id])
+
+  @@schema("public")
 }
 
 // ─── DELIVERIES ──────────────────────────────────────────────────────────────
@@ -260,6 +301,7 @@ model Delivery {
   orderId          String?
   warehouseId      String
   facilityId       String
+  programmeId      String?
   status           DeliveryStatus @default(PENDING)
   driverName       String?
   driverPhone      String?
@@ -277,11 +319,14 @@ model Delivery {
   order     Order?         @relation(fields: [orderId], references: [id])
   warehouse Warehouse      @relation(fields: [warehouseId], references: [id])
   facility  HealthFacility @relation(fields: [facilityId], references: [id])
+  programme Programme?     @relation(fields: [programmeId], references: [id])
   lines     DeliveryLine[]
 
   @@index([status])
   @@index([facilityId])
+  @@index([programmeId])
   @@index([dispatchedAt])
+  @@schema("public")
 }
 
 enum DeliveryStatus {
@@ -292,6 +337,8 @@ enum DeliveryStatus {
   DELIVERED
   FAILED
   RETURNED
+
+  @@schema("public")
 }
 
 model DeliveryLine {
@@ -304,6 +351,151 @@ model DeliveryLine {
 
   delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
   product  Product  @relation(fields: [productId], references: [id])
+
+  @@schema("public")
+}
+
+// ─── PROGRAMMES ──────────────────────────────────────────────────────────────
+
+model Programme {
+  id            String          @id @default(cuid())
+  contractRef   String          @unique
+  name          String
+  shortName     String?
+  sector        ProgrammeSector
+  status        ProgrammeStatus @default(DRAFT)
+  contractStart DateTime?
+  contractEnd   DateTime?
+  country       String          @default("ZA")
+  currency      String          @default("ZAR")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  contractLines     ContractLine[]
+  stockDeclarations SupplierStockDeclaration[]
+  orders            Order[]
+  deliveries        Delivery[]
+  userAccess        UserProgrammeAccess[]
+  funds             Fund[]
+
+  @@index([sector])
+  @@index([status])
+  @@schema("public")
+}
+
+enum ProgrammeSector {
+  HEALTH
+  IT
+  FLEET
+  CONSTRUCTION
+  STATIONERY
+  SECURITY
+  OTHER
+
+  @@schema("public")
+}
+
+enum ProgrammeStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  CLOSED
+
+  @@schema("public")
+}
+
+model UserProgrammeAccess {
+  id          String   @id @default(cuid())
+  userId      String
+  programmeId String
+  role        UserRole
+  createdAt   DateTime @default(now())
+
+  programme Programme @relation(fields: [programmeId], references: [id])
+
+  @@unique([userId, programmeId])
+  @@index([userId])
+  @@schema("public")
+}
+
+// ─── SUPPLIERS ───────────────────────────────────────────────────────────────
+
+model Supplier {
+  id                  String   @id @default(cuid())
+  name                String
+  supplierCode        String   @unique
+  registrationNo      String?
+  contactName         String?
+  contactEmail        String?
+  contactPhone        String?
+  saLocalManufacturer Boolean  @default(false)
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  contractLines     ContractLine[]
+  stockDeclarations SupplierStockDeclaration[]
+
+  @@index([saLocalManufacturer])
+  @@schema("public")
+}
+
+model ContractLine {
+  id              String   @id @default(cuid())
+  supplierId      String
+  productId       String
+  programmeId     String?
+  unitPriceZar    Decimal  @db.Decimal(10, 4)
+  allocatedQty    Int?
+  localContentPct Float?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  supplier  Supplier   @relation(fields: [supplierId], references: [id])
+  product   Product    @relation(fields: [productId], references: [id])
+  programme Programme? @relation(fields: [programmeId], references: [id])
+
+  @@unique([supplierId, productId, programmeId])
+  @@index([programmeId])
+  @@schema("public")
+}
+
+model SupplierStockDeclaration {
+  id               String              @id @default(cuid())
+  supplierId       String
+  productId        String
+  programmeId      String?
+  batchNumber      String
+  quantityUnits    Int
+  pipelineStatus   StockPipelineStatus
+  stageCode        String?
+  sabsReportRef    String?
+  sabsPassedAt     DateTime?
+  estimatedArrival DateTime?
+  warehouseId      String?
+  declaredAt       DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  supplier  Supplier   @relation(fields: [supplierId], references: [id])
+  product   Product    @relation(fields: [productId], references: [id])
+  warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
+  programme Programme? @relation(fields: [programmeId], references: [id])
+
+  @@index([pipelineStatus])
+  @@index([supplierId])
+  @@index([programmeId])
+  @@index([estimatedArrival])
+  @@schema("public")
+}
+
+enum StockPipelineStatus {
+  SABS_QUEUE
+  SABS_PASSED_TRANSIT
+  IN_WAREHOUSE
+  ALLOCATED
+  DISPATCHED
+
+  @@schema("public")
 }
 
 // ─── ALERTS ──────────────────────────────────────────────────────────────────
@@ -326,6 +518,7 @@ model Alert {
   @@index([type])
   @@index([severity])
   @@index([resolvedAt])
+  @@schema("public")
 }
 
 enum AlertType {
@@ -337,6 +530,8 @@ enum AlertType {
   DELIVERY_OVERDUE
   DELIVERY_SLA_BREACH
   ORDER_PENDING_APPROVAL
+
+  @@schema("public")
 }
 
 enum AlertSeverity {
@@ -345,6 +540,8 @@ enum AlertSeverity {
   MEDIUM
   LOW
   INFO
+
+  @@schema("public")
 }
 
 // ─── USERS ───────────────────────────────────────────────────────────────────
@@ -352,25 +549,83 @@ enum AlertSeverity {
 // app-specific profile data. id matches auth.users.id exactly.
 
 model UserProfile {
-  id          String    @id
-  email       String    @unique
-  name        String
-  phone       String?
-  role        UserRole
-  provinceId  String?
-  districtId  String?
-  facilityId  String?
-  warehouseId String?
-  active      Boolean   @default(true)
-  lastLoginAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id               String    @id
+  email            String    @unique
+  name             String
+  phone            String?
+  role             UserRole
+  isGlobalObserver Boolean   @default(false)
+  provinceId       String?
+  districtId       String?
+  facilityId       String?
+  warehouseId      String?
+  supplierId       String?
+  active           Boolean   @default(true)
+  lastLoginAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@index([role])
+  @@schema("public")
+}
+
+// ─── CONSUMPTION LOGGING ─────────────────────────────────────────────────────
+
+model ConsumptionLog {
+  id               String   @id @default(cuid())
+  facilityId       String
+  productId        String
+  periodYear       Int
+  periodMonth      Int
+  quantityConsumed Int
+  notes            String?
+  recordedBy       String?
+  createdAt        DateTime @default(now())
+
+  facility HealthFacility @relation(fields: [facilityId], references: [id])
+  product  Product        @relation(fields: [productId], references: [id])
+
+  @@unique([facilityId, productId, periodYear, periodMonth])
+  @@index([facilityId])
+  @@index([productId])
+  @@schema("public")
+}
+
+// ─── DONOR FUNDS ─────────────────────────────────────────────────────────────
+
+model Fund {
+  id              String     @id @default(cuid())
+  fundRef         String     @unique
+  donorName       String
+  grantRef        String?
+  currency        String     @default("USD")
+  amountCommitted Float
+  startDate       DateTime?
+  endDate         DateTime?
+  status          FundStatus @default(ACTIVE)
+  programmeId     String?
+  notes           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  programme Programme? @relation(fields: [programmeId], references: [id])
+  orders    Order[]
+
+  @@index([status])
+  @@schema("public")
+}
+
+enum FundStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+
+  @@schema("public")
 }
 
 enum UserRole {
   SUPER_ADMIN
+  NATIONAL_TREASURY_OBSERVER
   NDOH_OBSERVER
   PROVINCIAL_MANAGER
   DISTRICT_OFFICER
@@ -379,4 +634,7 @@ enum UserRole {
   DRIVER
   NACOSA_PARTNER
   CSF_TECHNICAL
+  SUPPLIER_ADMIN
+
+  @@schema("public")
 }

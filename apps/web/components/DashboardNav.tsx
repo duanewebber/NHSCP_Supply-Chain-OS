@@ -5,13 +5,31 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
-const NAV_ITEMS = [
-  { href: '/dashboard',   label: 'Control Tower', icon: HomeIcon    },
-  { href: '/orders',      label: 'Orders',        icon: ClipboardIcon },
-  { href: '/inventory',   label: 'Inventory',     icon: BoxIcon      },
-  { href: '/facilities',  label: 'Facilities',    icon: BuildingIcon  },
-  { href: '/deliveries',  label: 'Deliveries',    icon: TruckIcon    },
-  { href: '/reports',     label: 'Reports',       icon: ChartIcon    },
+const NAV_SECTIONS = [
+  {
+    label: 'Operations',
+    items: [
+      { href: '/dashboard',   label: 'Control Tower', icon: HomeIcon      },
+      { href: '/orders',      label: 'Orders',        icon: ClipboardIcon },
+      { href: '/inventory',   label: 'Inventory',     icon: BoxIcon       },
+      { href: '/facilities',  label: 'Facilities',    icon: BuildingIcon  },
+      { href: '/deliveries',  label: 'Deliveries',    icon: TruckIcon     },
+    ],
+  },
+  {
+    label: 'Finance',
+    items: [
+      { href: '/funds',       label: 'Donor Funds',   icon: FundIcon      },
+      { href: '/consumption', label: 'Consumption',   icon: ConsumptionIcon },
+    ],
+  },
+  {
+    label: 'Reporting',
+    items: [
+      { href: '/reports',     label: 'Reports',       icon: ChartIcon     },
+      { href: '/treasury',    label: 'Treasury View', icon: TreasuryIcon  },
+    ],
+  },
 ]
 
 export default function DashboardNav({ userEmail }: { userEmail: string }) {
@@ -26,54 +44,70 @@ export default function DashboardNav({ userEmail }: { userEmail: string }) {
   }
 
   return (
-    <aside className="w-60 flex-shrink-0 bg-white border-r border-surface-border flex flex-col">
+    <aside className="w-64 flex-shrink-0 flex flex-col" style={{ background: '#0f172a', borderRight: '1px solid #1e293b' }}>
       {/* Brand */}
-      <div className="px-5 py-5 border-b border-surface-border">
+      <div className="px-5 py-5" style={{ borderBottom: '1px solid #1e293b' }}>
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center flex-shrink-0">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: '#1e6e25' }}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
               <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
           </div>
           <div>
-            <p className="text-sm font-bold text-gray-900 leading-none">NHSCP</p>
-            <p className="text-[10px] text-gray-400 mt-0.5">RT75-2025 Pilot</p>
+            <p className="text-sm font-bold leading-none tracking-widest" style={{ color: '#f1f5f9' }}>NHSCP</p>
+            <p className="text-[10px] mt-1 tracking-wider font-medium" style={{ color: '#475569' }}>RT75-2025 · PILOT</p>
           </div>
         </div>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(href + '/')
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                active
-                  ? 'bg-brand-50 text-brand-700'
-                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-              )}
-            >
-              <Icon className={cn('w-4 h-4', active ? 'text-brand-600' : 'text-gray-400')} />
-              {label}
-            </Link>
-          )
-        })}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.label}>
+            <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest" style={{ color: '#334155' }}>
+              {section.label}
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+              {section.items.map(({ href, label, icon: Icon }) => {
+                const active = pathname === href || pathname.startsWith(href + '/')
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all"
+                    style={active
+                      ? { background: '#1e293b', color: '#f1f5f9', borderLeft: '2px solid #2a8c31' }
+                      : { color: '#64748b', borderLeft: '2px solid transparent' }
+                    }
+                    onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = '#cbd5e1'; (e.currentTarget as HTMLElement).style.background = '#1e293b' } }}
+                    onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = '#64748b'; (e.currentTarget as HTMLElement).style.background = 'transparent' } }}
+                  >
+                    <Icon className="w-4 h-4 flex-shrink-0" style={{ color: active ? '#4ade80' : '#475569' } as React.CSSProperties} />
+                    {label}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* User */}
-      <div className="px-3 py-4 border-t border-surface-border">
-        <div className="px-3 py-2 mb-1">
-          <p className="text-xs font-medium text-gray-900 truncate">{userEmail}</p>
-          <p className="text-xs text-gray-400">Batho Pele Group</p>
+      <div className="px-3 py-4" style={{ borderTop: '1px solid #1e293b' }}>
+        <div className="px-3 mb-3">
+          <p className="text-xs font-medium truncate" style={{ color: '#cbd5e1' }}>{userEmail}</p>
+          <p className="text-[10px] mt-0.5" style={{ color: '#475569' }}>Batho Pele Group</p>
+          <span className="inline-flex items-center mt-2 px-2 py-0.5 rounded-sm text-[10px] font-bold tracking-wider" style={{ background: '#14532d', color: '#86efac', border: '1px solid #166534' }}>
+            SUPER ADMIN
+          </span>
         </div>
         <button
           onClick={handleSignOut}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors"
+          style={{ color: '#475569' }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#cbd5e1'; (e.currentTarget as HTMLElement).style.background = '#1e293b' }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#475569'; (e.currentTarget as HTMLElement).style.background = 'transparent' }}
         >
           <LogOutIcon className="w-4 h-4" />
           Sign out
@@ -83,60 +117,33 @@ export default function DashboardNav({ userEmail }: { userEmail: string }) {
   )
 }
 
-// Inline icon components — no extra icon dep needed for this scaffold
-
-function HomeIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
-  )
+function HomeIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
 }
-
-function ClipboardIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
-    </svg>
-  )
+function ClipboardIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" ry="1" /></svg>
 }
-
-function BoxIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    </svg>
-  )
+function BoxIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
 }
-
-function BuildingIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
-    </svg>
-  )
+function BuildingIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>
 }
-
-function TruckIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" />
-    </svg>
-  )
+function TruckIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>
 }
-
-function ChartIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /><line x1="2" y1="20" x2="22" y2="20" />
-    </svg>
-  )
+function ChartIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /><line x1="2" y1="20" x2="22" y2="20" /></svg>
 }
-
+function TreasuryIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /><line x1="12" y1="12" x2="12" y2="16" /><line x1="10" y1="14" x2="14" y2="14" /></svg>
+}
+function FundIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+}
+function ConsumptionIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+}
 function LogOutIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
-    </svg>
-  )
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
 }
