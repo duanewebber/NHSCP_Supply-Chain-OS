@@ -29,7 +29,8 @@ export async function submitOrder(token: string, formData: FormData) {
   }
 
   const quantityRaw = formData.get('quantity') as string
-  const notes = (formData.get('notes') as string) || null
+  const notesRaw = formData.get('notes') as string
+  const notes = notesRaw && notesRaw.length <= 1000 ? notesRaw : null
   const quantity = parseInt(quantityRaw, 10)
 
   if (isNaN(quantity) || quantity <= 0) throw new Error('Enter a valid quantity')

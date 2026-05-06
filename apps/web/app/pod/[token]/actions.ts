@@ -5,6 +5,9 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { isTokenValid } from '@/lib/tokens'
 
+const VALID_CONDITIONS = ['Good', 'Minor damage', 'Significant damage'] as const
+type Condition = typeof VALID_CONDITIONS[number]
+
 export async function submitPod(token: string, formData: FormData) {
   const magicToken = await prisma.magicToken.findUnique({
     where: { token },
@@ -20,7 +23,8 @@ export async function submitPod(token: string, formData: FormData) {
   const quantityReceivedRaw = formData.get('quantityReceived') as string
   const podNotes = (formData.get('podNotes') as string) || null
 
-  if (!signeeName) throw new Error('Signee name is required')
+  if (!signeeName || signeeName.length > 200) throw new Error('Signee name is required (max 200 characters)')
+  if (!VALID_CONDITIONS.includes(condition as Condition)) throw new Error('Invalid condition value')
 
   const quantityReceived = parseInt(quantityReceivedRaw, 10)
   if (isNaN(quantityReceived) || quantityReceived < 0) throw new Error('Enter the quantity received')
@@ -43,7 +47,8 @@ export async function submitPod(token: string, formData: FormData) {
       },
     })
 
-    // Update first delivery line with quantity received
+    // MVP: Each POD token maps to a single-line delivery. Write quantityReceived to
+    // line[0]; multi-line deliveries are not supported in this sprint (see decisions.md).
     if (magicToken.delivery!.lines.length > 0) {
       await tx.deliveryLine.update({
         where: { id: magicToken.delivery!.lines[0].id },
@@ -53,5 +58,6 @@ export async function submitPod(token: string, formData: FormData) {
   })
 
   revalidatePath('/deliveries')
+  revalidatePath('/dashboard')
   redirect(`/pod/${token}/confirmed`)
 }
