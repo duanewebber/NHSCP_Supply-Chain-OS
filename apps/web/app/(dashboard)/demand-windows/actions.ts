@@ -2,19 +2,10 @@
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { generateToken, tokenExpiresAt } from '@/lib/tokens'
 import { buildOrderNotificationPayload, notifyParticipantWindowOpen } from '@/lib/notifications'
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-  const profile = await prisma.userProfile.findUnique({ where: { id: user.id } })
-  if (!profile || profile.role !== 'SUPER_ADMIN') throw new Error('Unauthorized')
-  return profile
-}
+import { requireAdmin } from '@/lib/auth/requireAdmin'
 
 export async function createDemandWindow(formData: FormData) {
   const admin = await requireAdmin()
@@ -86,20 +77,24 @@ export async function createDemandWindow(formData: FormData) {
     include: { participant: true },
   })
 
-  await Promise.all(
-    tokens.map(async (t) => {
-      if (!t.participant) return
-      const payload = buildOrderNotificationPayload({
-        participantName: t.participant.name,
-        productName: declaration.product.name,
-        quantityAvailable: totalAvailable,
-        closesAt,
-        token: t.token,
-        baseUrl,
+  try {
+    await Promise.all(
+      tokens.map(async (t) => {
+        if (!t.participant) return
+        const payload = buildOrderNotificationPayload({
+          participantName: t.participant.name,
+          productName: declaration.product.name,
+          quantityAvailable: totalAvailable,
+          closesAt,
+          token: t.token,
+          baseUrl,
+        })
+        await notifyParticipantWindowOpen({ participant: t.participant, payload })
       })
-      await notifyParticipantWindowOpen({ participant: t.participant, payload })
-    })
-  )
+    )
+  } catch (err) {
+    console.error('[createDemandWindow] notification dispatch failed:', err)
+  }
 
   revalidatePath('/demand-windows')
   redirect(`/demand-windows/${demandWindow.id}`)

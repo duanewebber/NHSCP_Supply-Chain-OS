@@ -2,17 +2,8 @@
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-  const profile = await prisma.userProfile.findUnique({ where: { id: user.id } })
-  if (!profile || profile.role !== 'SUPER_ADMIN') throw new Error('Unauthorized')
-  return profile
-}
+import { requireAdmin } from '@/lib/auth/requireAdmin'
 
 export async function createParticipant(formData: FormData) {
   await requireAdmin()
@@ -40,8 +31,11 @@ export async function createParticipant(formData: FormData) {
 export async function toggleParticipant(formData: FormData) {
   await requireAdmin()
   const id = formData.get('id') as string
-  const current = await prisma.participant.findUnique({ where: { id }, select: { active: true } })
-  if (!current) throw new Error('Participant not found')
-  await prisma.participant.update({ where: { id }, data: { active: !current.active } })
+  const result = await prisma.$executeRaw`
+    UPDATE "public"."Participant"
+    SET "active" = NOT "active", "updatedAt" = NOW()
+    WHERE "id" = ${id}
+  `
+  if (result === 0) throw new Error('Participant not found')
   revalidatePath('/participants')
 }
