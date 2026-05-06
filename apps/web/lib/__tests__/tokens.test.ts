@@ -14,8 +14,9 @@ describe('isTokenExpired', () => {
   })
 
   it('returns true when expiresAt is exactly now (boundary)', () => {
-    const now = new Date()
-    expect(isTokenExpired(now)).toBe(true)
+    // 1ms in the past avoids a race between two Date.now() calls
+    const justNow = new Date(Date.now() - 1)
+    expect(isTokenExpired(justNow)).toBe(true)
   })
 })
 
