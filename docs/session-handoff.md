@@ -1,61 +1,63 @@
 # Session Handoff
 
-## State as of 2026-04-30 (Session 2)
+## State as of 2026-05-05 (Sprint 4)
 
 ### Dev Server
 - Runs on port 3000: `pnpm --filter web dev`
+- Login: `admin@bathopele.co.za` / `NhscpAdmin2025!`
+- Supplier portal: `supplier@promed.co.za` / `PromedSupplier2025!`
 - Health check: `GET http://localhost:3000/api/health` → `{"status":"healthy"}`
 
-### Login
-- URL: `http://localhost:3000/login`
-- Credentials: `admin@bathopele.co.za` / `NhscpAdmin2025!`
-- Note: browser has extension conflict with `type` action — use the JS cookie injection workaround if needed (see decisions.md)
-
-### What Was Just Completed
-1. **Schema migration** — Supplier, ContractLine, SupplierStockDeclaration added (Session 1)
-2. **Seed** — 25 RT75 suppliers, 233 contract lines, 11 SKUs seeded (Session 1)
-3. **Treasury Dashboard** — `/treasury` built and verified in browser (Session 1)
-4. **Programme model** — multi-tenancy schema added (Session 2)
-   - Migration: `20260430000001_add_programme_model`
-   - RT75-2025 Programme seeded: `id = 'prog_rt75_2025'`
-   - 233 ContractLines backfilled with `programmeId = 'prog_rt75_2025'`
-   - Prisma client regenerated
-5. **Inventory / Stock Management** — `/inventory` page with per-warehouse stock view and `/inventory/receive` GRN form. Promed batch PROMED-2025-VAN-001 (75K units, Condoms Male Vanilla Pack 200) now received at Batho Pele Hub — Midrand (HUB-GP-01), expiry 31 Dec 2027. Treasury Dashboard pipeline funnel now shows 75K in "In Warehouse" stage (moved from SABS Testing).
+### What Was Just Completed (Sprint 4)
+- Schema: Participant, DemandWindow, MagicToken models added
+- Migration: `20260505000000_demand_windows` (apply via psql — see below)
+- Vitest added with 11 passing token utility tests
+- /participants — manage provinces/districts that receive demand window notifications
+- /demand-windows — create ordering windows, track response rate in real-time
+- /order/[token] — public magic-link ordering (no login) for participants
+- /pod/[token] — public digital POD signing for delivery confirmation
+- DashboardNav: Demand section added (Participants + Demand Windows)
 
 ### Critical Config Notes
-- `apps/web/.env.local` DATABASE_URL must have `?pgbouncer=true` appended — pgBouncer on port 6543 doesn't support prepared statements used by Prisma `groupBy`
-- Seed script must use `DIRECT_URL` (port 5432), NOT `DATABASE_URL` (port 6543 pooler)
-- Migration SQL must be applied manually via psql — never use `prisma db push` or `prisma migrate deploy` as they attempt to drop Supabase auth schema tables
-- Chrome MCP: `type`, `key`, `javascript_tool` fail if a password manager extension is active. Use cookie injection workaround (see decisions.md)
+- DATABASE_URL: port 6543 with `?pgbouncer=true`
+- DIRECT_URL: port 5432 (for migrations and seeding)
+- RESEND_API_KEY: needed for email notifications (optional in dev — notifications silently skip on missing key)
+- NEXT_PUBLIC_APP_URL: set to production URL for magic link emails
+
+### Applying the Migration
+
+**The migration has NOT been applied to the live database yet.** Run:
+
+```bash
+psql "$DIRECT_URL" -f packages/database/prisma/migrations/20260505000000_demand_windows/migration.sql
+```
+
+Verify:
+```bash
+psql "$DIRECT_URL" -c "\dt" | grep -E "Participant|DemandWindow|MagicToken"
+```
 
 ### Programme Model Key IDs
 - RT75-2025: `id = 'prog_rt75_2025'`, contractRef = `'RT75-2025'`, sector = `HEALTH`
 
 ### Supplier Portal Credentials (test)
-- Email: `supplier@promed.co.za`
-- Password: `PromedSupplier2025!`
-- URL: `http://localhost:3001/supplier`
+- Email: `supplier@promed.co.za` / Password: `PromedSupplier2025!`
 - Supabase user ID: `29c44947-2b7d-4d79-abc8-7e5ad826dcce`
 - Supplier DB ID: `cmolnntgs004ki9vbcwr1kzui` (Promed Technologies, RT75-002)
 
-### Recommended Next Task
-**Route restructure** — move treasury and future dashboard routes under `/programmes/[contractRef]/` so each programme is URL-addressable.
+### Recommended Next Steps
 
-Steps:
-1. Create `apps/web/app/(dashboard)/programmes/[contractRef]/layout.tsx` — loads Programme by contractRef, sets context, auth-gates
-2. Move `/treasury` page to `/programmes/[contractRef]/treasury/page.tsx` (or keep as-is and add programme filter)
-3. Update DashboardNav to include programmeId in hrefs
+**A. Apply migration** — run the SQL above against your Supabase project.
 
-**Supplier portal is done.** Promed Technologies (RT75-002) is live and declaring stock.
+**B. Seed participants** — add 9 province participants (one per SA province) and district participants via /participants/new or a seed script.
 
-### Recommended Next Steps (pick one)
+**C. Test the full flow** — advance a declaration to SABS_PASSED_TRANSIT, open a demand window at /demand-windows/new, click the magic link to place an order.
 
-**A. Bulk supplier account creation** — create Supabase auth users for all 25 suppliers via a seed script using the Admin API. Similar to how Promed was created but looped.
+**D. Dispatch + POD integration** — modify the `dispatchOrder` server action to create a POD MagicToken on the delivery so that /pod/[token] receives real tokens. Currently POD tokens must be created manually or seeded.
 
-**B. Route restructure** — move routes under `/programmes/[contractRef]/` for URL-addressable multi-programme navigation. Needed before adding programme #2.
+**E. Bulk participant import** — CSV upload for all 52 districts.
 
-**C. National Treasury observer account** — create `NATIONAL_TREASURY_OBSERVER` user who sees only the Treasury View, not the full sidebar.
+**F. Demand window analytics** — aggregate units requested vs available, per-province breakdown.
 
-**D. Control Tower live data** — replace placeholder KPIs on `/dashboard` with real Prisma queries (orders this month, deliveries, active warehouses).
-
-**E. Orders flow** — now that stock is physically at Midrand hub (75K available), the next logical step is allowing facilities to place orders against available stock, reducing StockLevel.quantityAllocated as orders are approved.
+### Branch
+`feat/sprint4-demand-windows` — ready for PR or merge to main.

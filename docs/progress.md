@@ -96,6 +96,41 @@
 - [ ] §6.2: SABS test report PDF attached to each delivery batch
 - [ ] File storage via Supabase Storage bucket
 
+### Sprint 4 — Demand Windows (2026-05-05)
+
+#### Schema
+- [x] Participant model (Province/District, contactEmail, contactPhone, active)
+- [x] DemandWindow model (linked to declaration, notifyLevel, closesAt, totalAvailable)
+- [x] MagicToken model (ORDER and POD types, single-use, hard-expire)
+- [x] Order.facilityId made nullable (participant orders have no facilityId)
+- [x] Order.participantId + Order.magicTokenId added
+- [x] Delivery.magicTokens back-relation added
+- [x] Migration: 20260505000000_demand_windows
+
+#### Infrastructure
+- [x] Vitest test runner added to apps/web
+- [x] Token utilities (generateToken, isTokenValid, isTokenExpired, tokenExpiresAt, podTokenExpiresAt) with 11 passing tests
+
+#### Participants Management
+- [x] /participants — list with type, province, order count, active toggle
+- [x] /participants/new — add province or district participant with contact info
+
+#### Demand Windows
+- [x] /demand-windows — list with response rate progress bar
+- [x] /demand-windows/new — open window, select declaration + programme + notify level
+- [x] /demand-windows/[id] — response tracking (ISR 60s), per-participant ordered/pending status
+- [x] createDemandWindow action — creates window + one MagicToken per participant + sends Resend email + WhatsApp stub
+- [x] closeDemandWindow action
+
+#### Public Routes (no login)
+- [x] /order/[token] — magic link order form (quantity + notes + submit)
+- [x] /order/[token]/confirmed — order confirmation screen
+- [x] /pod/[token] — digital proof of delivery form (signee name, qty received, condition)
+- [x] /pod/[token]/confirmed — POD confirmation screen
+- [x] Middleware updated: /order/* and /pod/* are public routes
+
+---
+
 ### Programme Model (SaaS Multi-tenancy)
 - [ ] Add `Programme` model: name, contractRef, startDate, endDate, country, currency, status
 - [ ] Add `programmeId` FK to ContractLine, SupplierStockDeclaration, Order, Delivery
