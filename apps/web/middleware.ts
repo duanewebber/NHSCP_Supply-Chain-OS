@@ -30,7 +30,9 @@ export async function middleware(request: NextRequest) {
   const isAuthRoute = request.nextUrl.pathname.startsWith('/login') ||
                       request.nextUrl.pathname.startsWith('/register')
   const isRootRoute = request.nextUrl.pathname === '/'
-  const isPublicRoute = request.nextUrl.pathname.startsWith('/api/')
+  const isPublicRoute = request.nextUrl.pathname.startsWith('/api/') ||
+                        request.nextUrl.pathname.startsWith('/order/') ||
+                        request.nextUrl.pathname.startsWith('/pod/')
 
   if (!user && !isAuthRoute && !isPublicRoute) {
     const url = request.nextUrl.clone()
