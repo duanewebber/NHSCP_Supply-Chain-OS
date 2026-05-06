@@ -19,6 +19,7 @@ export async function submitOrder(token: string, formData: FormData) {
   })
 
   if (!magicToken) throw new Error('Invalid link')
+  if (magicToken.type !== 'ORDER') throw new Error('Invalid link')
   if (!isTokenValid(magicToken)) throw new Error('This ordering link has expired or already been used')
   if (!magicToken.demandWindow || magicToken.demandWindow.status !== 'OPEN') {
     throw new Error('This ordering window is closed')
