@@ -713,6 +713,7 @@ model MagicToken {
   order        Order?
 
   @@index([demandWindowId])
+  @@index([expiresAt])
   @@schema("public")
 }
 

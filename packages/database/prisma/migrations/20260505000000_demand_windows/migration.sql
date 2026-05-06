@@ -3,7 +3,8 @@ ALTER TABLE "public"."Order" ALTER COLUMN "facilityId" DROP NOT NULL;
 
 -- Add participantId and magicTokenId to Order
 ALTER TABLE "public"."Order" ADD COLUMN "participantId" TEXT;
-ALTER TABLE "public"."Order" ADD COLUMN "magicTokenId" TEXT UNIQUE;
+ALTER TABLE "public"."Order" ADD COLUMN "magicTokenId" TEXT;
+CREATE UNIQUE INDEX "Order_magicTokenId_key" ON "public"."Order"("magicTokenId");
 
 -- Create enums
 CREATE TYPE "public"."ParticipantType" AS ENUM ('PROVINCE', 'DISTRICT');
@@ -23,7 +24,7 @@ CREATE TABLE "public"."Participant" (
   "contactPhone" TEXT,
   "active" BOOLEAN NOT NULL DEFAULT true,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt" TIMESTAMP(3) NOT NULL,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "Participant_pkey" PRIMARY KEY ("id")
 );
 
@@ -47,9 +48,13 @@ CREATE TABLE "public"."DemandWindow" (
   "notes" TEXT,
   "createdBy" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt" TIMESTAMP(3) NOT NULL,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "DemandWindow_pkey" PRIMARY KEY ("id")
 );
+
+ALTER TABLE "public"."DemandWindow"
+  ADD CONSTRAINT "DemandWindow_closesAt_after_opensAt"
+  CHECK ("closesAt" > "opensAt");
 
 CREATE INDEX "DemandWindow_status_idx" ON "public"."DemandWindow"("status");
 CREATE INDEX "DemandWindow_programmeId_idx" ON "public"."DemandWindow"("programmeId");
@@ -77,8 +82,9 @@ CREATE TABLE "public"."MagicToken" (
   CONSTRAINT "MagicToken_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "MagicToken_token_key" ON "public"."MagicToken"("token");
+ALTER TABLE "public"."MagicToken" ADD CONSTRAINT "MagicToken_token_key" UNIQUE ("token");
 CREATE INDEX "MagicToken_demandWindowId_idx" ON "public"."MagicToken"("demandWindowId");
+CREATE INDEX "MagicToken_expiresAt_idx" ON "public"."MagicToken"("expiresAt");
 
 ALTER TABLE "public"."MagicToken" ADD CONSTRAINT "MagicToken_participantId_fkey"
   FOREIGN KEY ("participantId") REFERENCES "public"."Participant"("id")
