@@ -30,12 +30,13 @@ export async function getProgrammeContext(): Promise<ProgrammeContext> {
   if (!user) redirect('/login')
 
   const access = await prisma.userProgrammeAccess.findFirst({
-    where: { userId: user.id },
+    where: { userId: user.id, programme: { status: 'ACTIVE' } },
     include: { programme: { select: { id: true, name: true, shortName: true } } },
     orderBy: { createdAt: 'asc' },
   })
 
   if (!access) redirect('/programmes/select')
+  if (!access.programme) redirect('/programmes/select')
 
   return {
     programmeId: access.programme.id,
