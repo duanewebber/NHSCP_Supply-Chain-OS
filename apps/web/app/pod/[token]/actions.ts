@@ -61,13 +61,13 @@ export async function submitPod(token: string, formData: FormData) {
     }
   })
 
-  // Send WhatsApp confirmation to participant
-  const participantPhone = magicToken.participant?.contactPhone ?? null
-  if (participantPhone) {
-    await sendWhatsApp(
-      participantPhone,
-      `[NHSCP] Thank you ${magicToken.participant?.name ?? ''}. Your proof of delivery has been recorded. Receipt confirmed.`
-    )
+  // Send WhatsApp confirmation to participant (fire-and-forget — non-fatal if it fails)
+  const participant = magicToken.participant
+  if (participant?.contactPhone) {
+    sendWhatsApp(
+      participant.contactPhone,
+      `[NHSCP] Thank you ${participant.name ?? ''}. Your proof of delivery has been recorded. Receipt confirmed.`
+    ).catch((err) => console.error('[pod] WhatsApp send failed (non-fatal):', err))
   }
 
   revalidatePath('/deliveries')
