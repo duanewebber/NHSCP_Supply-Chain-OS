@@ -71,6 +71,24 @@ export async function createDemandWindow(formData: FormData) {
     return dw
   })
 
+  // Store allocation amounts for later use when approving orders
+  const allocationJsonRaw = formData.get('allocationJson') as string
+  if (allocationJsonRaw) {
+    try {
+      const parsed = JSON.parse(allocationJsonRaw)
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        await prisma.demandWindow.update({
+          where: { id: demandWindow.id },
+          data: {
+            notes: [notes, `__ALLOC__${allocationJsonRaw}`].filter(Boolean).join('\n'),
+          },
+        })
+      }
+    } catch {
+      // Allocation JSON malformed — skip silently
+    }
+  }
+
   // Send notifications (fire-and-forget after transaction)
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   const tokens = await prisma.magicToken.findMany({
