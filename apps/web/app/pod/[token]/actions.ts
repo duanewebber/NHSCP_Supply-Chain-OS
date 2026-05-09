@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { isTokenValid } from '@/lib/tokens'
+import { sendWhatsApp } from '@/lib/whatsapp'
 
 const VALID_CONDITIONS = ['Good', 'Minor damage', 'Significant damage'] as const
 type Condition = typeof VALID_CONDITIONS[number]
@@ -11,7 +12,10 @@ type Condition = typeof VALID_CONDITIONS[number]
 export async function submitPod(token: string, formData: FormData) {
   const magicToken = await prisma.magicToken.findUnique({
     where: { token },
-    include: { delivery: { include: { lines: true } } },
+    include: {
+      participant: { select: { name: true, contactPhone: true } },
+      delivery: { include: { lines: true } },
+    },
   })
 
   if (!magicToken || magicToken.type !== 'POD') throw new Error('Invalid POD link')
@@ -56,6 +60,15 @@ export async function submitPod(token: string, formData: FormData) {
       })
     }
   })
+
+  // Send WhatsApp confirmation to participant
+  const participantPhone = magicToken.participant?.contactPhone ?? null
+  if (participantPhone) {
+    await sendWhatsApp(
+      participantPhone,
+      `[NHSCP] Thank you ${magicToken.participant?.name ?? ''}. Your proof of delivery has been recorded. Receipt confirmed.`
+    )
+  }
 
   revalidatePath('/deliveries')
   revalidatePath('/dashboard')
