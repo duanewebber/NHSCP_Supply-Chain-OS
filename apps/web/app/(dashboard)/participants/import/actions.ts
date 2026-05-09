@@ -22,6 +22,10 @@ export interface ImportResult {
 export async function importParticipants(rows: ImportRow[]): Promise<ImportResult> {
   await requireAdmin()
 
+  if (rows.length > 500) {
+    return { created: 0, updated: 0, skipped: rows.length, errors: ['Too many rows. Maximum 500 per import.'] }
+  }
+
   const result: ImportResult = { created: 0, updated: 0, skipped: 0, errors: [] }
 
   for (const row of rows) {

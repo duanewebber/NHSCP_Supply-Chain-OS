@@ -40,11 +40,16 @@ export default function ParticipantImportPage() {
 
   async function handleImport() {
     setLoading(true)
-    const r = await importParticipants(rows)
-    setResult(r)
-    setLoading(false)
-    setRows([])
-    if (fileRef.current) fileRef.current.value = ''
+    try {
+      const r = await importParticipants(rows)
+      setResult(r)
+    } catch {
+      setResult({ created: 0, updated: 0, skipped: rows.length, errors: ['Import failed — insufficient permissions or server error.'] })
+    } finally {
+      setLoading(false)
+      setRows([])
+      if (fileRef.current) fileRef.current.value = ''
+    }
   }
 
   return (
@@ -57,7 +62,8 @@ export default function ParticipantImportPage() {
 
       {/* CSV format hint */}
       <div className="bg-gray-50 rounded-xl p-4 text-xs font-mono" style={{ border: '1px solid #e2e8f0', color: '#475569' }}>
-        name,province,district,contactPhone,email
+        <p>name,province,district,contactPhone,email</p>
+        <p className="mt-1 font-sans" style={{ color: '#94a3b8' }}>Field values must not contain commas. Max 500 rows per import.</p>
       </div>
 
       {/* File picker */}
