@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { generateToken, tokenExpiresAt } from '@/lib/tokens'
 import { buildOrderNotificationPayload, notifyParticipantWindowOpen } from '@/lib/notifications'
+import { sendWhatsApp } from '@/lib/whatsapp'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 
 export async function createDemandWindow(formData: FormData) {
@@ -89,7 +90,11 @@ export async function createDemandWindow(formData: FormData) {
           token: t.token,
           baseUrl,
         })
+        // Email via Resend
         await notifyParticipantWindowOpen({ participant: t.participant, payload })
+
+        // WhatsApp via Twilio
+        await sendWhatsApp(t.participant.contactPhone, payload.whatsappBody)
       })
     )
   } catch (err) {
