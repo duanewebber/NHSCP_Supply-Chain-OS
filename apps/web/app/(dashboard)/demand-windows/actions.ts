@@ -71,7 +71,10 @@ export async function createDemandWindow(formData: FormData) {
     return dw
   })
 
-  // Store allocation amounts for later use when approving orders
+  // Store advisory allocation amounts for display/reference when approving orders.
+  // NOTE: This is a client-computed preview from page-load time. The participant list
+  // may have changed between page load and submission. At approval time, re-compute
+  // allocation from live participant data — do not treat this as authoritative.
   const allocationJsonRaw = formData.get('allocationJson') as string
   if (allocationJsonRaw) {
     try {
@@ -84,8 +87,8 @@ export async function createDemandWindow(formData: FormData) {
           },
         })
       }
-    } catch {
-      // Allocation JSON malformed — skip silently
+    } catch (e) {
+      console.error('[createDemandWindow] malformed allocationJson — skipping storage:', e)
     }
   }
 

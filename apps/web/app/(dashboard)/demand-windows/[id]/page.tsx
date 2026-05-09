@@ -92,9 +92,13 @@ export default async function DemandWindowDetailPage({ params }: { params: { id:
             </p>
           </div>
         </div>
-        {dw.notes && (
-          <p className="text-xs mt-3 pt-3" style={{ color: '#64748b', borderTop: '1px solid #f1f5f9' }}>{dw.notes}</p>
-        )}
+        {(() => {
+          // Strip internal __ALLOC__ sentinel before displaying user-facing notes
+          const visibleNotes = dw.notes?.split('\n').filter(l => !l.startsWith('__ALLOC__')).join('\n').trim()
+          return visibleNotes ? (
+            <p className="text-xs mt-3 pt-3" style={{ color: '#64748b', borderTop: '1px solid #f1f5f9' }}>{visibleNotes}</p>
+          ) : null
+        })()}
       </div>
 
       {/* Participant response table */}
