@@ -78,28 +78,29 @@ export async function createDemandWindow(formData: FormData) {
     include: { participant: true },
   })
 
-  try {
-    await Promise.all(
-      tokens.map(async (t) => {
-        if (!t.participant) return
-        const payload = buildOrderNotificationPayload({
-          participantName: t.participant.name,
-          productName: declaration.product.name,
-          quantityAvailable: totalAvailable,
-          closesAt,
-          token: t.token,
-          baseUrl,
-        })
+  // Notify each participant independently — inner try/catch ensures one failure
+  // does not abort remaining participants.
+  await Promise.all(
+    tokens.map(async (t) => {
+      if (!t.participant) return
+      const payload = buildOrderNotificationPayload({
+        participantName: t.participant.name,
+        productName: declaration.product.name,
+        quantityAvailable: totalAvailable,
+        closesAt,
+        token: t.token,
+        baseUrl,
+      })
+      try {
         // Email via Resend
         await notifyParticipantWindowOpen({ participant: t.participant, payload })
-
         // WhatsApp via Twilio
         await sendWhatsApp(t.participant.contactPhone, payload.whatsappBody)
-      })
-    )
-  } catch (err) {
-    console.error('[createDemandWindow] notification dispatch failed:', err)
-  }
+      } catch (err) {
+        console.error(`[createDemandWindow] notification failed for participant ${t.participant.id}:`, err)
+      }
+    })
+  )
 
   revalidatePath('/demand-windows')
   redirect(`/demand-windows/${demandWindow.id}`)
