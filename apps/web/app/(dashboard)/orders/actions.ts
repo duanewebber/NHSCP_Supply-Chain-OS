@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
+import { generateToken, podTokenExpiresAt } from '@/lib/tokens'
+import { sendWhatsApp } from '@/lib/whatsapp'
 
 async function requireAdmin() {
   const supabase = createClient()
@@ -121,7 +123,7 @@ export async function dispatchOrder(formData: FormData) {
 
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: { lines: true, facility: true },
+    include: { lines: { include: { product: true } }, facility: true, participant: true },
   })
   if (!order || order.status !== 'APPROVED') throw new Error('Order not in APPROVED state')
 
@@ -129,9 +131,12 @@ export async function dispatchOrder(formData: FormData) {
   const warehouse = await prisma.warehouse.findFirst({ where: { active: true } })
   if (!warehouse) throw new Error('No active warehouse')
 
-  await prisma.$transaction(async (tx) => {
+  // Generate POD token value before the transaction
+  const podTokenValue = generateToken()
+
+  const delivery = await prisma.$transaction(async (tx) => {
     // Create delivery
-    const delivery = await tx.delivery.create({
+    const del = await tx.delivery.create({
       data: {
         orderId,
         warehouseId: warehouse.id,
@@ -188,11 +193,32 @@ export async function dispatchOrder(formData: FormData) {
       }
     }
 
-    return delivery
+    // Create POD magic token atomically inside the transaction
+    await tx.magicToken.create({
+      data: {
+        token: podTokenValue,
+        type: 'POD',
+        participantId: order.participantId ?? undefined,
+        deliveryId: del.id,
+        expiresAt: podTokenExpiresAt(),
+      },
+    })
+
+    return del
   })
+
+  // Send WhatsApp after transaction commits (non-blocking — delivery is already persisted)
+  if (order.participant?.contactPhone) {
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+    const podUrl = `${baseUrl}/pod/${podTokenValue}`
+    await sendWhatsApp(
+      order.participant.contactPhone,
+      `[NHSCP] Your order ${order.orderRef} has been dispatched. Please confirm receipt here: ${podUrl} — this link expires in 30 days.`
+    )
+  }
 
   revalidatePath('/orders')
   revalidatePath('/inventory')
   revalidatePath('/dashboard')
-  redirect(`/orders/${orderId}`)
+  redirect(`/deliveries/${delivery.id}`)
 }
