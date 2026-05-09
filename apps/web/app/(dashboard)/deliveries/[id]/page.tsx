@@ -8,24 +8,33 @@ export default async function DeliveryDetailPage({ params }: { params: { id: str
     getProgrammeContext(),
     prisma.delivery.findUnique({
       where: { id: params.id },
-      include: {
+      select: {
+        id: true,
+        deliveryRef: true,
+        status: true,
+        programmeId: true,
+        dispatchedAt: true,
+        podSignedAt: true,
+        podSigneeName: true,
+        podNotes: true,
         order: {
           select: {
             orderRef: true,
             programmeId: true,
             createdAt: true,
             approvedAt: true,
-            participant: true,
+            participant: { select: { name: true, province: true } },
           },
         },
-        lines: { include: { product: true } },
+        lines: { select: { id: true, quantityDispatched: true, product: { select: { name: true } } } },
       },
     }),
   ])
 
   if (!delivery) notFound()
 
-  if (delivery.order?.programmeId && delivery.order.programmeId !== ctx.programmeId) {
+  const deliveryProgrammeId = delivery.programmeId ?? delivery.order?.programmeId
+  if (!deliveryProgrammeId || deliveryProgrammeId !== ctx.programmeId) {
     notFound()
   }
 
