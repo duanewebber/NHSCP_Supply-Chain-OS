@@ -30,6 +30,25 @@ export default async function DemandWindowDetailPage({ params }: { params: { id:
     .reduce((sum, t) => sum + (t.order?.lines.reduce((s, l) => s + l.quantityRequested, 0) ?? 0), 0)
   const isOpen = dw.status === 'OPEN' && new Date(dw.closesAt) > new Date()
 
+  // Absorption calculations
+  const totalAllocated = dw.totalAvailable
+  const absorptionPct = totalAllocated > 0 ? Math.round((totalUnitsRequested / totalAllocated) * 100) : 0
+  const absorptionColor = absorptionPct >= 80 ? '#22c55e' : absorptionPct >= 50 ? '#f59e0b' : '#ef4444'
+
+  // Province breakdown
+  const provinceMap = new Map<string, { allocated: number; ordered: number }>()
+  for (const t of dw.magicTokens) {
+    const province = t.participant?.province ?? 'Unknown'
+    if (!provinceMap.has(province)) provinceMap.set(province, { allocated: 0, ordered: 0 })
+    const entry = provinceMap.get(province)!
+    entry.allocated += Math.round(dw.totalAvailable / dw.magicTokens.length)
+    if (t.used) {
+      entry.ordered += t.order?.lines.reduce((s, l) => s + l.quantityRequested, 0) ?? 0
+    }
+  }
+
+  const pendingCount = dw.magicTokens.filter(t => !t.used).length
+
   return (
     <div className="space-y-5 max-w-3xl">
       {/* Header */}
@@ -44,12 +63,25 @@ export default async function DemandWindowDetailPage({ params }: { params: { id:
           </p>
         </div>
         {isOpen && (
-          <form action={closeDemandWindow}>
-            <input type="hidden" name="id" value={dw.id} />
-            <button type="submit" className="px-3 py-1.5 text-xs font-semibold rounded-lg" style={{ background: '#fee2e2', color: '#dc2626' }}>
+          <details className="relative">
+            <summary className="px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer list-none" style={{ background: '#fee2e2', color: '#dc2626' }}>
               Close Window
-            </button>
-          </form>
+            </summary>
+            <div className="absolute right-0 top-full mt-1 bg-white rounded-xl p-4 z-10 w-72" style={{ border: '1px solid #fecaca', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }}>
+              <p className="text-xs font-semibold mb-1" style={{ color: '#991b1b' }}>Confirm close?</p>
+              <p className="text-xs mb-3" style={{ color: '#64748b' }}>
+                {pendingCount > 0
+                  ? `${pendingCount} participant${pendingCount > 1 ? 's have' : ' has'} not ordered yet. Closing now will forfeit their allocation.`
+                  : 'All participants have responded. Safe to close.'}
+              </p>
+              <form action={closeDemandWindow}>
+                <input type="hidden" name="id" value={dw.id} />
+                <button type="submit" className="w-full py-1.5 rounded-lg text-xs font-semibold text-white" style={{ background: '#dc2626' }}>
+                  Yes, close window
+                </button>
+              </form>
+            </div>
+          </details>
         )}
       </div>
 
@@ -67,6 +99,50 @@ export default async function DemandWindowDetailPage({ params }: { params: { id:
           </div>
         ))}
       </div>
+
+      {/* Absorption bar */}
+      <div className="bg-white rounded-xl p-4" style={{ border: '1px solid #e2e8f0' }}>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-xs font-semibold" style={{ color: '#374151' }}>Absorption Rate</p>
+          <span className="text-sm font-bold" style={{ color: absorptionColor }}>{absorptionPct}%</span>
+        </div>
+        <div className="h-2 rounded-full" style={{ background: '#f1f5f9' }}>
+          <div
+            className="h-2 rounded-full transition-all"
+            style={{ width: `${Math.min(absorptionPct, 100)}%`, background: absorptionColor }}
+          />
+        </div>
+        <p className="text-[10px] mt-1.5" style={{ color: '#94a3b8' }}>
+          {totalUnitsRequested.toLocaleString()} of {totalAllocated.toLocaleString()} units ordered
+        </p>
+      </div>
+
+      {/* Province breakdown */}
+      {provinceMap.size > 0 && (
+        <div className="bg-white rounded-xl overflow-hidden" style={{ border: '1px solid #e2e8f0' }}>
+          <div className="px-4 py-3" style={{ borderBottom: '1px solid #f1f5f9' }}>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>Province Breakdown</p>
+          </div>
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ borderBottom: '1px solid #f1f5f9', background: '#f8fafc' }}>
+                <th className="text-left px-4 py-2 text-[10px] font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>Province</th>
+                <th className="text-right px-4 py-2 text-[10px] font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>Ordered</th>
+                <th className="text-right px-4 py-2 text-[10px] font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>Allocation</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from(provinceMap.entries()).map(([province, data]) => (
+                <tr key={province} style={{ borderBottom: '1px solid #f8fafc' }}>
+                  <td className="px-4 py-2 font-medium" style={{ color: '#1e293b' }}>{province}</td>
+                  <td className="px-4 py-2 text-right font-mono" style={{ color: '#0f172a' }}>{data.ordered.toLocaleString()}</td>
+                  <td className="px-4 py-2 text-right font-mono" style={{ color: '#94a3b8' }}>{data.allocated.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Meta */}
       <div className="bg-white rounded-xl p-5" style={{ border: '1px solid #e2e8f0' }}>
