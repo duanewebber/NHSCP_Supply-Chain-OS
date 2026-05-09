@@ -25,6 +25,9 @@ export function calculateAllocation(
   totalStock: number,
   participantIds: string[]
 ): AllocationResult[] {
+  if (!Number.isInteger(totalStock) || totalStock < 0) {
+    throw new Error(`totalStock must be a non-negative integer, got: ${totalStock}`)
+  }
   if (participantIds.length === 0) throw new Error('No participants provided')
 
   const base = Math.floor(totalStock / participantIds.length)

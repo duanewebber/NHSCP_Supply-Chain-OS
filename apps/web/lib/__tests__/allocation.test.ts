@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { calculateAllocation, AllocationResult } from '../allocation'
+import { calculateAllocation } from '../allocation'
 
 describe('calculateAllocation', () => {
   it('distributes evenly when divisible', () => {
@@ -37,6 +37,14 @@ describe('calculateAllocation', () => {
 
   it('throws when participant list is empty', () => {
     expect(() => calculateAllocation(100, [])).toThrow('No participants')
+  })
+
+  it('throws for negative totalStock', () => {
+    expect(() => calculateAllocation(-1, ['A'])).toThrow('totalStock must be a non-negative integer')
+  })
+
+  it('throws for non-integer totalStock', () => {
+    expect(() => calculateAllocation(3.7, ['A', 'B'])).toThrow('totalStock must be a non-negative integer')
   })
 
   it('total allocated always equals totalStock', () => {
