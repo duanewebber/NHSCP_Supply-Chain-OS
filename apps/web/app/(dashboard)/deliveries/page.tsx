@@ -91,7 +91,11 @@ export default async function DeliveriesPage() {
                 const canConfirm = delivery.status === 'DISPATCHED' || delivery.status === 'IN_TRANSIT' || delivery.status === 'ARRIVED'
                 return (
                   <tr key={delivery.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-2 font-mono text-xs text-gray-600">{delivery.deliveryRef.slice(0, 12)}…</td>
+                    <td className="px-5 py-2 font-mono text-xs text-gray-600">
+                      <Link href={`/deliveries/${delivery.id}`} className="hover:text-blue-600 transition-colors">
+                        {delivery.deliveryRef.slice(0, 12)}…
+                      </Link>
+                    </td>
                     <td className="px-5 py-2 font-medium text-xs text-gray-900">{delivery.facility.name}</td>
                     <td className="px-5 py-2 text-xs text-gray-500">{delivery.facility.district.name}</td>
                     <td className="px-5 py-2 text-center text-xs text-gray-700">{delivery.lines.length}</td>
