@@ -20,6 +20,8 @@ export default async function DashboardPage() {
     products,
     recentConsumptionLogs,
     facilityStockLevels,
+    openDemandWindowCount,
+    openDemandWindows,
   ] = await Promise.all([
     prisma.healthFacility.count({ where: { active: true, onboarded: true } }),
     prisma.stockLevel.aggregate({
@@ -54,6 +56,17 @@ export default async function DashboardPage() {
     prisma.stockLevel.findMany({
       where: { facilityId: { not: null } },
       select: { facilityId: true, productId: true, quantityOnHand: true, quantityAllocated: true },
+    }),
+    prisma.demandWindow.count({ where: { status: 'OPEN' } }),
+    prisma.demandWindow.findMany({
+      where: { status: 'OPEN' },
+      include: {
+        magicTokens: {
+          select: {
+            used: true,
+          },
+        },
+      },
     }),
   ])
 
@@ -96,6 +109,11 @@ export default async function DashboardPage() {
   const stockProductRows = products
     .map((p) => ({ name: p.name, ...(stockByProductId[p.id] ?? { onHand: 0, allocated: 0 }) }))
     .filter((p) => p.onHand > 0)
+
+  // Demand window KPIs
+  const dwTotalParticipants = openDemandWindows.reduce((s, dw) => s + dw.magicTokens.length, 0)
+  const dwTotalOrdered = openDemandWindows.reduce((s, dw) => s + dw.magicTokens.filter(t => t.used).length, 0)
+  const dwResponseRate = dwTotalParticipants > 0 ? Math.round((dwTotalOrdered / dwTotalParticipants) * 100) : 0
 
   const STATUS_STYLES: Record<string, { label: string; color: string; bg: string }> = {
     DRAFT:               { label: 'Draft',      color: '#94a3b8', bg: '#f1f5f9' },
@@ -188,6 +206,35 @@ export default async function DashboardPage() {
         <CompactKpi label="Total Orders" value={totalOrders.toString()} sub={pendingApproval > 0 ? `${pendingApproval} need approval` : 'All processed'} accent={pendingApproval > 0 ? '#f59e0b' : '#22c55e'} urgent={pendingApproval > 0} />
         <CompactKpi label="In Transit" value={inTransit.toString()} sub={`${deliveriesByStatus['DELIVERED'] ?? 0} delivered`} accent="#f97316" />
       </div>
+
+      {/* Demand Windows KPI strip */}
+      {openDemandWindowCount > 0 && (
+        <div className="bg-white rounded-xl overflow-hidden" style={{ border: '1px solid #e2e8f0' }}>
+          <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: '1px solid #f1f5f9' }}>
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full" style={{ background: '#22c55e' }} />
+              <h2 className="text-sm font-semibold" style={{ color: '#0f172a' }}>
+                {openDemandWindowCount} Open Demand Window{openDemandWindowCount > 1 ? 's' : ''}
+              </h2>
+            </div>
+            <Link href="/demand-windows" className="text-xs font-medium" style={{ color: '#1e6e25' }}>View all →</Link>
+          </div>
+          <div className="grid grid-cols-3 divide-x divide-slate-100">
+            <div className="px-5 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>Participants Notified</p>
+              <p className="text-xl font-bold mt-0.5" style={{ color: '#0f172a', letterSpacing: '-0.03em' }}>{dwTotalParticipants}</p>
+            </div>
+            <div className="px-5 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>Response Rate</p>
+              <p className="text-xl font-bold mt-0.5" style={{ color: dwResponseRate >= 80 ? '#22c55e' : dwResponseRate >= 50 ? '#f59e0b' : '#ef4444', letterSpacing: '-0.03em' }}>{dwResponseRate}%</p>
+            </div>
+            <div className="px-5 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>Have Ordered</p>
+              <p className="text-xl font-bold mt-0.5" style={{ color: '#0f172a', letterSpacing: '-0.03em' }}>{dwTotalOrdered} / {dwTotalParticipants}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main 2/3 + 1/3 grid */}
       <div className="grid grid-cols-3 gap-4">
