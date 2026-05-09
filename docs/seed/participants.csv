@@ -1,0 +1,33 @@
+name,province,district,contactPhone,email
+Western Cape Province,Western Cape,,+27219876543,wc@nhscp.co.za
+Eastern Cape Province,Eastern Cape,,+27415551234,ec@nhscp.co.za
+Northern Cape Province,Northern Cape,,+27539876543,nc@nhscp.co.za
+Free State Province,Free State,,+27515551234,fs@nhscp.co.za
+KwaZulu-Natal Province,KwaZulu-Natal,,+27319876543,kzn@nhscp.co.za
+Limpopo Province,Limpopo,,+27159876543,lim@nhscp.co.za
+Mpumalanga Province,Mpumalanga,,+27139876543,mp@nhscp.co.za
+Gauteng Province,Gauteng,,+27119876543,gp@nhscp.co.za
+North West Province,North West,,+27189876543,nw@nhscp.co.za
+Cape Town Metro,Western Cape,City of Cape Town,+27219876001,ctm@nhscp.co.za
+Garden Route District,Western Cape,Garden Route,+27445551234,gr@nhscp.co.za
+Cape Winelands District,Western Cape,Cape Winelands,+27218765432,cw@nhscp.co.za
+Nelson Mandela Bay Metro,Eastern Cape,Nelson Mandela Bay,+27415552222,nmbm@nhscp.co.za
+Buffalo City Metro,Eastern Cape,Buffalo City,+27435553333,bcm@nhscp.co.za
+OR Tambo District,Eastern Cape,O.R. Tambo,+27475554444,ort@nhscp.co.za
+Amathole District,Eastern Cape,Amathole,+27435555555,am@nhscp.co.za
+eThekwini Metro,KwaZulu-Natal,eThekwini,+27319876001,eth@nhscp.co.za
+uMgungundlovu District,KwaZulu-Natal,uMgungundlovu,+27339876543,umg@nhscp.co.za
+King Cetshwayo District,KwaZulu-Natal,King Cetshwayo,+27359876543,kc@nhscp.co.za
+iLembe District,KwaZulu-Natal,iLembe,+27329876543,il@nhscp.co.za
+City of Johannesburg,Gauteng,City of Johannesburg,+27119876001,joh@nhscp.co.za
+City of Tshwane,Gauteng,City of Tshwane,+27129876001,tsh@nhscp.co.za
+Ekurhuleni Metro,Gauteng,Ekurhuleni,+27119876002,eku@nhscp.co.za
+Sedibeng District,Gauteng,Sedibeng,+27169876543,sed@nhscp.co.za
+West Rand District,Gauteng,West Rand,+27119876003,wr@nhscp.co.za
+City of Polokwane,Limpopo,Polokwane,+27159876001,pol@nhscp.co.za
+Vhembe District,Limpopo,Vhembe,+27159876002,vhe@nhscp.co.za
+Capricorn District,Limpopo,Capricorn,+27159876003,cap@nhscp.co.za
+Mopani District,Limpopo,Mopani,+27359876001,mop@nhscp.co.za
+Nkangala District,Mpumalanga,Nkangala,+27139876001,nka@nhscp.co.za
+Ehlanzeni District,Mpumalanga,Ehlanzeni,+27139876002,ehl@nhscp.co.za
+Gert Sibande District,Mpumalanga,Gert Sibande,+27179876543,gs@nhscp.co.za
