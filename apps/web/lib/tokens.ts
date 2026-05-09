@@ -30,8 +30,8 @@ export function tokenExpiresAt(windowClosesAt: Date): Date {
 
 /**
  * Returns the expiry Date for a POD token.
- * POD tokens valid for 7 days from dispatch.
+ * POD tokens valid for 30 days from dispatch.
  */
 export function podTokenExpiresAt(): Date {
-  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 }

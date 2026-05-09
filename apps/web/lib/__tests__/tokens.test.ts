@@ -62,12 +62,12 @@ describe('tokenExpiresAt', () => {
 })
 
 describe('podTokenExpiresAt', () => {
-  it('returns a Date approximately 7 days in the future', () => {
+  it('returns a Date approximately 30 days in the future', () => {
     const before = Date.now()
     const expiry = podTokenExpiresAt()
     const after = Date.now()
-    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
-    expect(expiry.getTime()).toBeGreaterThanOrEqual(before + sevenDaysMs)
-    expect(expiry.getTime()).toBeLessThanOrEqual(after + sevenDaysMs)
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000
+    expect(expiry.getTime()).toBeGreaterThanOrEqual(before + thirtyDaysMs)
+    expect(expiry.getTime()).toBeLessThanOrEqual(after + thirtyDaysMs)
   })
 })
