@@ -131,10 +131,7 @@ export async function dispatchOrder(formData: FormData) {
   const warehouse = await prisma.warehouse.findFirst({ where: { active: true } })
   if (!warehouse) throw new Error('No active warehouse')
 
-  // Generate POD token value before the transaction
-  const podTokenValue = generateToken()
-
-  const delivery = await prisma.$transaction(async (tx) => {
+  const { delivery, podTokenValue } = await prisma.$transaction(async (tx) => {
     // Create delivery
     const del = await tx.delivery.create({
       data: {
@@ -193,10 +190,11 @@ export async function dispatchOrder(formData: FormData) {
       }
     }
 
-    // Create POD magic token atomically inside the transaction
+    // Generate POD token and create magic token atomically inside the transaction
+    const podTokenVal = generateToken()
     await tx.magicToken.create({
       data: {
-        token: podTokenValue,
+        token: podTokenVal,
         type: 'POD',
         participantId: order.participantId ?? undefined,
         deliveryId: del.id,
@@ -204,17 +202,17 @@ export async function dispatchOrder(formData: FormData) {
       },
     })
 
-    return del
+    return { delivery: del, podTokenValue: podTokenVal }
   })
 
-  // Send WhatsApp after transaction commits (non-blocking — delivery is already persisted)
+  // Send WhatsApp after transaction commits — fire-and-forget (non-fatal if it fails)
   if (order.participant?.contactPhone) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
     const podUrl = `${baseUrl}/pod/${podTokenValue}`
-    await sendWhatsApp(
+    sendWhatsApp(
       order.participant.contactPhone,
       `[NHSCP] Your order ${order.orderRef} has been dispatched. Please confirm receipt here: ${podUrl} — this link expires in 30 days.`
-    )
+    ).catch((err) => console.error('[dispatch] WhatsApp send failed (non-fatal):', err))
   }
 
   revalidatePath('/orders')
