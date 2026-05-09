@@ -17,7 +17,7 @@ export default async function NewDemandWindowPage() {
       orderBy: { declaredAt: 'desc' },
     }),
     prisma.programme.findMany({
-      where: { status: 'ACTIVE' },
+      where: { status: { in: ['ACTIVE', 'DRAFT'] } },
       orderBy: { name: 'asc' },
       select: { id: true, name: true, contractRef: true },
     }),
