@@ -1,23 +1,33 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeContext } from '@/lib/programme'
 
 export default async function DeliveryDetailPage({ params }: { params: { id: string } }) {
-  const delivery = await prisma.delivery.findUnique({
-    where: { id: params.id },
-    include: {
-      order: {
-        include: {
-          participant: true,
-          lines: { include: { product: true } },
+  const [ctx, delivery] = await Promise.all([
+    getProgrammeContext(),
+    prisma.delivery.findUnique({
+      where: { id: params.id },
+      include: {
+        order: {
+          select: {
+            orderRef: true,
+            programmeId: true,
+            createdAt: true,
+            approvedAt: true,
+            participant: true,
+          },
         },
+        lines: { include: { product: true } },
       },
-      lines: { include: { product: true } },
-      magicTokens: { where: { type: 'POD' }, take: 1 },
-    },
-  })
+    }),
+  ])
 
   if (!delivery) notFound()
+
+  if (delivery.order?.programmeId && delivery.order.programmeId !== ctx.programmeId) {
+    notFound()
+  }
 
   const isPodSigned = delivery.status === 'DELIVERED'
   const totalDispatched = delivery.lines.reduce((s, l) => s + l.quantityDispatched, 0)
