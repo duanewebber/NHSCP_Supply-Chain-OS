@@ -13,7 +13,7 @@ export function normaliseSaPhone(phone: string | null | undefined): string | nul
   const digits = phone.replace(/[\s\-()]/g, '')
   if (digits.startsWith('+27')) return digits
   if (digits.startsWith('0') && digits.length === 10) return '+27' + digits.slice(1)
-  return digits.startsWith('+') ? digits : null
+  return /^\+\d{7,15}$/.test(digits) ? digits : null
 }
 
 /**

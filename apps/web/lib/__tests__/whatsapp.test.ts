@@ -22,4 +22,8 @@ describe('normaliseSaPhone', () => {
   it('returns null for null input', () => {
     expect(normaliseSaPhone(null)).toBeNull()
   })
+
+  it('returns null for malformed international number', () => {
+    expect(normaliseSaPhone('+not-a-number')).toBeNull()
+  })
 })
