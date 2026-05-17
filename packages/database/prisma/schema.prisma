@@ -93,6 +93,7 @@ model HealthFacility {
   orders           Order[]
   deliveries       Delivery[]
   consumptionLogs  ConsumptionLog[]
+  stockoutAlerts   StockoutAlert[]
 
   @@index([districtId])
   @@index([type])
@@ -191,6 +192,7 @@ model Product {
   contractLines     ContractLine[]
   stockDeclarations SupplierStockDeclaration[]
   consumptionLogs   ConsumptionLog[]
+  stockoutAlerts    StockoutAlert[]
 
   @@index([category])
   @@index([tenderRef])
@@ -374,6 +376,7 @@ model Programme {
   contractEnd   DateTime?
   country       String          @default("ZA")
   currency      String          @default("ZAR")
+  managerPhone  String?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
@@ -662,10 +665,11 @@ model Participant {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
-  parent      Participant?  @relation("ParticipantParent", fields: [parentId], references: [id])
-  children    Participant[] @relation("ParticipantParent")
-  magicTokens MagicToken[]
-  orders      Order[]
+  parent         Participant?  @relation("ParticipantParent", fields: [parentId], references: [id])
+  children       Participant[] @relation("ParticipantParent")
+  magicTokens    MagicToken[]
+  orders         Order[]
+  stockoutAlerts StockoutAlert[]
 
   @@index([type])
   @@index([active])
@@ -744,5 +748,50 @@ enum MagicTokenType {
   ORDER
   POD
 
+  @@schema("public")
+}
+
+// ─── WHATSAPP STOCKOUT BOT ────────────────────────────────────────────────────
+
+enum StockoutUrgency {
+  CRITICAL
+  URGENT
+  NORMAL
+
+  @@schema("public")
+}
+
+enum StockoutStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+
+  @@schema("public")
+}
+
+model StockoutAlert {
+  id              String          @id @default(cuid())
+  referenceNumber String          @unique
+  participantId   String
+  productId       String?
+  facilityId      String?
+  rawMessage      String
+  parsedProduct   String?
+  parsedFacility  String?
+  urgency         StockoutUrgency @default(NORMAL)
+  status          StockoutStatus  @default(OPEN)
+  resolvedAt      DateTime?
+  resolvedBy      String?
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  participant Participant     @relation(fields: [participantId], references: [id])
+  product     Product?        @relation(fields: [productId], references: [id])
+  facility    HealthFacility? @relation(fields: [facilityId], references: [id])
+
+  @@index([status])
+  @@index([participantId])
+  @@index([status, urgency])
   @@schema("public")
 }
