@@ -53,6 +53,7 @@ export default async function ProgrammeSettingsPage({ params }: { params: { id: 
             label: 'Created',
             value: programme.createdAt.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }),
           },
+          { label: 'Manager Phone (WhatsApp alerts)', value: programme.managerPhone ?? '—' },
         ].map(({ label, value }) => (
           <div key={label} className="flex items-start justify-between">
             <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#94a3b8' }}>{label}</p>
