@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
+import { StockoutAlertsPanel } from './StockoutAlertsPanel'
 
 export default async function DashboardPage() {
   const supabase = createClient()
@@ -22,6 +23,7 @@ export default async function DashboardPage() {
     facilityStockLevels,
     openDemandWindowCount,
     openDemandWindows,
+    openStockoutAlerts,
   ] = await Promise.all([
     prisma.healthFacility.count({ where: { active: true, onboarded: true } }),
     prisma.stockLevel.aggregate({
@@ -67,6 +69,18 @@ export default async function DashboardPage() {
           },
         },
       },
+    }),
+    prisma.stockoutAlert.findMany({
+      where: { status: { in: ['OPEN', 'ACKNOWLEDGED'] } },
+      include: {
+        participant: { select: { name: true } },
+        product: { select: { name: true } },
+        facility: { select: { name: true } },
+      },
+      orderBy: [
+        { urgency: 'asc' },    // Postgres enum: CRITICAL < URGENT < NORMAL by definition order
+        { createdAt: 'desc' }, // newest first within same urgency
+      ],
     }),
   ])
 
@@ -114,6 +128,14 @@ export default async function DashboardPage() {
   const dwTotalParticipants = openDemandWindows.reduce((s, dw) => s + dw.magicTokens.length, 0)
   const dwTotalOrdered = openDemandWindows.reduce((s, dw) => s + dw.magicTokens.filter(t => t.used).length, 0)
   const dwResponseRate = dwTotalParticipants > 0 ? Math.round((dwTotalOrdered / dwTotalParticipants) * 100) : 0
+
+  const URGENCY_ORDER: Record<string, number> = { CRITICAL: 0, URGENT: 1, NORMAL: 2 }
+  const sortedStockoutAlerts = [...openStockoutAlerts].sort((a, b) => {
+    const urgencyDiff = (URGENCY_ORDER[a.urgency] ?? 2) - (URGENCY_ORDER[b.urgency] ?? 2)
+    if (urgencyDiff !== 0) return urgencyDiff
+    // Secondary: newest first
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  })
 
   const STATUS_STYLES: Record<string, { label: string; color: string; bg: string }> = {
     DRAFT:               { label: 'Draft',      color: '#94a3b8', bg: '#f1f5f9' },
@@ -198,6 +220,9 @@ export default async function DashboardPage() {
         </div>
       )}
 
+      {/* Stockout Alerts */}
+      <StockoutAlertsPanel alerts={sortedStockoutAlerts.slice(0, 5)} />
+
       {/* Compact KPI strip */}
       <div className="grid grid-cols-5 gap-3">
         <CompactKpi label="Facilities" value={totalFacilities.toString()} sub="Gauteng · active" accent="#22c55e" />
@@ -264,8 +289,8 @@ export default async function DashboardPage() {
                   const s = STATUS_STYLES[order.status] ?? STATUS_STYLES['DRAFT']
                   return (
                     <tr key={order.id} style={{ borderBottom: i < recentOrders.length - 1 ? '1px solid #f8fafc' : 'none' }}>
-                      <td className="px-5 py-2 font-medium text-xs" style={{ color: '#1e293b' }}>{order.facility.name}</td>
-                      <td className="px-5 py-2 text-xs" style={{ color: '#64748b' }}>{order.facility.district.name}</td>
+                      <td className="px-5 py-2 font-medium text-xs" style={{ color: '#1e293b' }}>{order.facility?.name ?? '—'}</td>
+                      <td className="px-5 py-2 text-xs" style={{ color: '#64748b' }}>{order.facility?.district?.name ?? '—'}</td>
                       <td className="px-5 py-2 text-right text-xs font-mono" style={{ color: '#475569' }}>{order.lines.length}</td>
                       <td className="px-5 py-2">
                         <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold" style={{ background: s.bg, color: s.color }}>{s.label}</span>
