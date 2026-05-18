@@ -5,7 +5,21 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
-const NAV_SECTIONS = [
+type AppRole = string // matches Prisma UserRole values
+
+type NavItem = {
+  href: string
+  label: string
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>
+  roles?: AppRole[]
+}
+
+type NavSection = {
+  label: string
+  items: NavItem[]
+}
+
+const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Operations',
     items: [
@@ -47,7 +61,7 @@ const NAV_SECTIONS = [
   },
 ]
 
-export default function DashboardNav({ userEmail, userRole }: { userEmail: string; userRole: string }) {
+export default function DashboardNav({ userEmail, userRole }: { userEmail: string; userRole: AppRole }) {
   const pathname = usePathname()
   const router = useRouter()
 
@@ -78,14 +92,18 @@ export default function DashboardNav({ userEmail, userRole }: { userEmail: strin
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 overflow-y-auto" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        {NAV_SECTIONS.map((section) => (
+        {NAV_SECTIONS
+          .filter((section) =>
+            section.items.some((item) => !item.roles || item.roles.includes(userRole))
+          )
+          .map((section) => (
           <div key={section.label}>
             <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest" style={{ color: '#334155' }}>
               {section.label}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
               {section.items
-                .filter((item) => !(item as any).roles || ((item as any).roles as string[]).includes(userRole))
+                .filter((item: NavItem) => !item.roles || item.roles.includes(userRole))
                 .map(({ href, label, icon: Icon }) => {
                   const active = pathname === href || pathname.startsWith(href + '/')
                   return (

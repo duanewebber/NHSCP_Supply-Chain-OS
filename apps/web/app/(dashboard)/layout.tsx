@@ -9,14 +9,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!user) redirect('/login')
 
-  const profile = await prisma.userProfile.findUnique({
-    where: { id: user.id },
-    select: { role: true },
-  })
+  let userRole = 'FACILITY_MANAGER'
+  try {
+    const profile = await prisma.userProfile.findUnique({
+      where: { id: user.id },
+      select: { role: true },
+    })
+    userRole = profile?.role ?? 'FACILITY_MANAGER'
+  } catch {
+    // DB unavailable — render with default role
+  }
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#f1f5f9' }}>
-      <DashboardNav userEmail={user.email ?? ''} userRole={profile?.role ?? 'FACILITY_MANAGER'} />
+      <DashboardNav userEmail={user.email ?? ''} userRole={userRole} />
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top context bar */}
         <header className="flex-shrink-0 flex items-center px-6 gap-4" style={{ height: '40px', background: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
