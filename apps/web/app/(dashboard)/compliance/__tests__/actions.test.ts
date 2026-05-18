@@ -66,4 +66,22 @@ describe('updateSupplierCompliance', () => {
     await updateSupplierCompliance('sup-1', fd)
     expect(mockRevalidate).toHaveBeenCalledWith('/compliance')
   })
+
+  it('calls audit with correct shape', async () => {
+    const { audit } = await import('@/lib/audit')
+    const mockAudit = vi.mocked(audit)
+    const fd = new FormData()
+    fd.set('csdNumber', 'MAAA0100001')
+    fd.set('bbbeeLevel', 'LEVEL_1')
+
+    await updateSupplierCompliance('sup-1', fd)
+
+    expect(mockAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'UPDATE',
+        entityType: 'Supplier',
+        entityId: 'sup-1',
+      })
+    )
+  })
 })
