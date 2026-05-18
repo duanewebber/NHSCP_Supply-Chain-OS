@@ -4,6 +4,19 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
+import { audit } from '@/lib/audit'
+
+async function generateGrnNumber(date: Date): Promise<string> {
+  const y       = date.getUTCFullYear()
+  const m       = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const d       = String(date.getUTCDate()).padStart(2, '0')
+  const dateStr = `${y}${m}${d}`
+  const prefix  = `GRN-${dateStr}-`
+  const count   = await prisma.delivery.count({
+    where: { grnNumber: { startsWith: prefix } },
+  })
+  return `${prefix}${String(count + 1).padStart(4, '0')}`
+}
 
 export async function confirmDelivery(formData: FormData) {
   const supabase = createClient()
@@ -33,6 +46,9 @@ export async function confirmDelivery(formData: FormData) {
     lineUpdates.push({ id: line.id, quantityReceived: qty })
   }
 
+  const now = new Date()
+  const grnNumber = await generateGrnNumber(now)
+
   await prisma.$transaction(async (tx) => {
     // Update each delivery line with received quantity
     for (const lu of lineUpdates) {
@@ -47,10 +63,11 @@ export async function confirmDelivery(formData: FormData) {
       where: { id: deliveryId },
       data: {
         status: 'DELIVERED',
-        arrivedAt: new Date(),
+        arrivedAt: now,
         podSigneeName,
-        podSignedAt: new Date(),
+        podSignedAt: now,
         podNotes,
+        grnNumber,
       },
     })
 
@@ -70,6 +87,16 @@ export async function confirmDelivery(formData: FormData) {
         })
       }
     }
+  })
+
+  await audit({
+    action:      'DELIVER',
+    entityType:  'Delivery',
+    entityId:    deliveryId,
+    userId:      user.id,
+    programmeId: delivery.programmeId ?? null,
+    after:       { status: 'DELIVERED', grnNumber, podSigneeName },
+    notes:       `GRN issued: ${grnNumber}`,
   })
 
   revalidatePath('/deliveries')
