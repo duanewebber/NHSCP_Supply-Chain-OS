@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { generateToken, podTokenExpiresAt } from '@/lib/tokens'
 import { sendWhatsApp } from '@/lib/whatsapp'
+import { audit } from '@/lib/audit'
+import { assignOrderNumber } from '@/lib/orderRef'
 
 async function requireAdmin() {
   const supabase = createClient()
@@ -17,14 +19,19 @@ async function requireAdmin() {
 }
 
 export async function createOrder(formData: FormData) {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
-  const facilityId = formData.get('facilityId') as string
-  const requiredByRaw = formData.get('requiredBy') as string
-  const notes = (formData.get('notes') as string) || null
-  const fundId = (formData.get('fundId') as string) || null
+  const facilityId      = formData.get('facilityId')      as string
+  const requiredByRaw   = formData.get('requiredBy')       as string
+  const notes           = (formData.get('notes')           as string) || null
+  const fundId          = (formData.get('fundId')          as string) || null
+  const orderType       = (formData.get('orderType')       as string) || 'ROUTINE'
+  const motivationText  = (formData.get('motivationText')  as string) || null
 
   if (!facilityId) throw new Error('Facility required')
+  if ((orderType === 'EMERGENCY' || orderType === 'BUY_OUT') && !motivationText) {
+    throw new Error('Motivation text is required for EMERGENCY and BUY_OUT orders')
+  }
 
   // Collect line items: productId_N / quantity_N pairs
   const lines: { productId: string; quantity: number }[] = []
@@ -40,19 +47,33 @@ export async function createOrder(formData: FormData) {
   const order = await prisma.order.create({
     data: {
       facilityId,
-      programmeId: 'prog_rt75_2025',
+      programmeId:    'prog_rt75_2025',
       fundId,
-      status: 'SUBMITTED',
-      submittedAt: new Date(),
-      requiredBy: requiredByRaw ? new Date(requiredByRaw) : null,
+      status:         'SUBMITTED',
+      submittedAt:    new Date(),
+      requiredBy:     requiredByRaw ? new Date(requiredByRaw) : null,
       notes,
+      orderType:      orderType as any,
+      motivationText,
       lines: {
         create: lines.map((l) => ({
-          productId: l.productId,
+          productId:         l.productId,
           quantityRequested: l.quantity,
         })),
       },
     },
+  })
+
+  const orderNumber = await assignOrderNumber(order.id)
+
+  await audit({
+    action:      'CREATE',
+    entityType:  'Order',
+    entityId:    order.id,
+    userId:      admin.id,
+    programmeId: order.programmeId ?? null,
+    after:       { status: order.status, orderType, orderNumber },
+    notes:       `Order created and submitted — ${orderNumber}`,
   })
 
   revalidatePath('/orders')
@@ -109,6 +130,16 @@ export async function approveOrder(formData: FormData) {
         remaining -= toAllocate
       }
     }
+  })
+
+  await audit({
+    action:      'APPROVE',
+    entityType:  'Order',
+    entityId:    orderId,
+    userId:      admin.id,
+    programmeId: order.programmeId ?? null,
+    before:      { status: 'SUBMITTED' },
+    after:       { status: 'APPROVED', approvedBy: admin.id },
   })
 
   revalidatePath('/orders')
@@ -203,6 +234,14 @@ export async function dispatchOrder(formData: FormData) {
     })
 
     return { delivery: del, podTokenValue: podTokenVal }
+  })
+
+  await audit({
+    action:      'DISPATCH',
+    entityType:  'Order',
+    entityId:    orderId,
+    programmeId: order.programmeId ?? null,
+    after:       { status: 'DISPATCHED', deliveryId: delivery.id },
   })
 
   // Send WhatsApp after transaction commits — fire-and-forget (non-fatal if it fails)
