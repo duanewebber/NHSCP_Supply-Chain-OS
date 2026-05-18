@@ -77,10 +77,7 @@ export default async function DashboardPage() {
         product: { select: { name: true } },
         facility: { select: { name: true } },
       },
-      orderBy: [
-        { urgency: 'asc' },    // Postgres enum: CRITICAL < URGENT < NORMAL by definition order
-        { createdAt: 'desc' }, // newest first within same urgency
-      ],
+      orderBy: [{ createdAt: 'desc' }],
     }),
   ])
 
