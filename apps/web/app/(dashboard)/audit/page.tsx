@@ -25,6 +25,7 @@ const ACTION_BADGE: Record<AuditAction, { bg: string; text: string }> = {
 }
 
 function buildUrl(base: string, params: Record<string, string | undefined>): string {
+  // 'http://localhost' is a throwaway base — only pathname+search is returned
   const url = new URL(base, 'http://localhost')
   Object.entries(params).forEach(([k, v]) => {
     if (v !== undefined) url.searchParams.set(k, v)
@@ -76,10 +77,11 @@ export default async function AuditPage({ searchParams }: PageProps) {
 
       {/* Filter bar */}
       <form method="GET" className="mb-4 flex items-center gap-3">
-        <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>
+        <label htmlFor="action-filter" className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>
           Action
         </label>
         <select
+          id="action-filter"
           name="action"
           defaultValue={actionFilter ?? ''}
           className="px-3 py-1.5 text-sm rounded-md border"
@@ -132,8 +134,11 @@ export default async function AuditPage({ searchParams }: PageProps) {
                   ? entry.notes.slice(0, 60) + '…'
                   : entry.notes
                 : '—'
-              const beforeAfter = (entry.before || entry.after)
-                ? JSON.stringify({ before: entry.before, after: entry.after }, null, 2)
+              const diffObj: Record<string, unknown> = {}
+              if (entry.before !== null) diffObj.before = entry.before
+              if (entry.after !== null) diffObj.after = entry.after
+              const beforeAfter = Object.keys(diffObj).length > 0
+                ? JSON.stringify(diffObj, null, 2)
                 : null
 
               return (
@@ -188,7 +193,7 @@ export default async function AuditPage({ searchParams }: PageProps) {
       {/* Pagination */}
       <div className="flex items-center justify-between">
         <p className="text-xs" style={{ color: '#64748b' }}>
-          Page {page} of {totalPages} · {total.toLocaleString()} total entries
+          Page {page} of {totalPages} · {total.toLocaleString('en-ZA')} total entries
         </p>
         <div className="flex items-center gap-2">
           {prevUrl ? (
