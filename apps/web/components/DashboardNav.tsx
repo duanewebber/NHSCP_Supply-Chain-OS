@@ -38,9 +38,16 @@ const NAV_SECTIONS = [
       { href: '/treasury',    label: 'Treasury View', icon: TreasuryIcon  },
     ],
   },
+  {
+    label: 'Compliance',
+    items: [
+      { href: '/compliance', label: 'Compliance', icon: ShieldIcon, roles: ['SUPER_ADMIN', 'NATIONAL_TREASURY_OBSERVER'] },
+      { href: '/audit',      label: 'Audit Log',  icon: ListIcon,   roles: ['SUPER_ADMIN'] },
+    ],
+  },
 ]
 
-export default function DashboardNav({ userEmail }: { userEmail: string }) {
+export default function DashboardNav({ userEmail, userRole }: { userEmail: string; userRole: string }) {
   const pathname = usePathname()
   const router = useRouter()
 
@@ -77,25 +84,27 @@ export default function DashboardNav({ userEmail }: { userEmail: string }) {
               {section.label}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-              {section.items.map(({ href, label, icon: Icon }) => {
-                const active = pathname === href || pathname.startsWith(href + '/')
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all"
-                    style={active
-                      ? { background: '#1e293b', color: '#f1f5f9', borderLeft: '2px solid #2a8c31' }
-                      : { color: '#64748b', borderLeft: '2px solid transparent' }
-                    }
-                    onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = '#cbd5e1'; (e.currentTarget as HTMLElement).style.background = '#1e293b' } }}
-                    onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = '#64748b'; (e.currentTarget as HTMLElement).style.background = 'transparent' } }}
-                  >
-                    <Icon className="w-4 h-4 flex-shrink-0" style={{ color: active ? '#4ade80' : '#475569' } as React.CSSProperties} />
-                    {label}
-                  </Link>
-                )
-              })}
+              {section.items
+                .filter((item) => !(item as any).roles || ((item as any).roles as string[]).includes(userRole))
+                .map(({ href, label, icon: Icon }) => {
+                  const active = pathname === href || pathname.startsWith(href + '/')
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all"
+                      style={active
+                        ? { background: '#1e293b', color: '#f1f5f9', borderLeft: '2px solid #2a8c31' }
+                        : { color: '#64748b', borderLeft: '2px solid transparent' }
+                      }
+                      onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = '#cbd5e1'; (e.currentTarget as HTMLElement).style.background = '#1e293b' } }}
+                      onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = '#64748b'; (e.currentTarget as HTMLElement).style.background = 'transparent' } }}
+                    >
+                      <Icon className="w-4 h-4 flex-shrink-0" style={{ color: active ? '#4ade80' : '#475569' } as React.CSSProperties} />
+                      {label}
+                    </Link>
+                  )
+                })}
             </div>
           </div>
         ))}
@@ -107,7 +116,7 @@ export default function DashboardNav({ userEmail }: { userEmail: string }) {
           <p className="text-xs font-medium truncate" style={{ color: '#cbd5e1' }}>{userEmail}</p>
           <p className="text-[10px] mt-0.5" style={{ color: '#475569' }}>Batho Pele Group</p>
           <span className="inline-flex items-center mt-2 px-2 py-0.5 rounded-sm text-[10px] font-bold tracking-wider" style={{ background: '#14532d', color: '#86efac', border: '1px solid #166534' }}>
-            SUPER ADMIN
+            {userRole.replace(/_/g, ' ')}
           </span>
         </div>
         <button
@@ -163,4 +172,10 @@ function LogOutIcon({ className }: { className?: string }) {
 }
 function UploadIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+}
+function ShieldIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+}
+function ListIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
 }

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 import DashboardNav from '@/components/DashboardNav'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -8,9 +9,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!user) redirect('/login')
 
+  const profile = await prisma.userProfile.findUnique({
+    where: { id: user.id },
+    select: { role: true },
+  })
+
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#f1f5f9' }}>
-      <DashboardNav userEmail={user.email ?? ''} />
+      <DashboardNav userEmail={user.email ?? ''} userRole={profile?.role ?? 'FACILITY_MANAGER'} />
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top context bar */}
         <header className="flex-shrink-0 flex items-center px-6 gap-4" style={{ height: '40px', background: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
