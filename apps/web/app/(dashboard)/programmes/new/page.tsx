@@ -53,7 +53,7 @@ export default function NewProgrammePage() {
         </div>
 
         {/* Form */}
-        <form action={createProgramme}>
+        <form action={createProgramme as unknown as (formData: FormData) => Promise<void>}>
           <div
             style={{
               background: '#1e293b',

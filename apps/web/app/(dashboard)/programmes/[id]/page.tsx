@@ -117,7 +117,7 @@ export default async function ProgrammeSettingsPage({ params }: { params: { id: 
 
         {/* Add User Form */}
         <div style={{ padding: '14px 20px', borderBottom: '1px solid #334155', background: '#0f172a22' }}>
-          <form action={addUserToProgramme.bind(null, params.id)} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <form action={addUserToProgramme.bind(null, params.id) as unknown as (formData: FormData) => Promise<void>} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <input
               type="email"
               name="email"

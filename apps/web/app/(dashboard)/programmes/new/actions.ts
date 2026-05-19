@@ -40,7 +40,7 @@ export async function createProgramme(formData: FormData): Promise<{ error: stri
   }
 
   const programme = await prisma.programme.create({
-    data: { contractRef, name, shortName, sector, status, contractStart, contractEnd },
+    data: { contractRef, name, shortName, sector: sector as import('@prisma/client').ProgrammeSector, status: status as import('@prisma/client').ProgrammeStatus, contractStart, contractEnd },
   })
 
   await audit({

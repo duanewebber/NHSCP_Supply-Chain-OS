@@ -119,8 +119,8 @@ export async function middleware(request: NextRequest) {
       try {
         ;[profileRes, accessRes] = await withTimeout(
           Promise.all([
-            admin.from('UserProfile').select('role').eq('id', user.id).single() as Promise<typeof profileRes>,
-            admin.from('UserProgrammeAccess').select('programmeId').eq('userId', user.id) as Promise<typeof accessRes>,
+            admin.from('UserProfile').select('role').eq('id', user.id).single() as unknown as Promise<typeof profileRes>,
+            admin.from('UserProgrammeAccess').select('programmeId').eq('userId', user.id) as unknown as Promise<typeof accessRes>,
           ]),
           5000,
         )
@@ -175,7 +175,7 @@ export async function middleware(request: NextRequest) {
 
     try {
       const res = await withTimeout(
-        admin.from('UserProfile').select('role').eq('id', user.id).single() as Promise<{ data: { role: string } | null; error: unknown }>,
+        admin.from('UserProfile').select('role').eq('id', user.id).single() as unknown as Promise<{ data: { role: string } | null; error: unknown }>,
         5000,
       )
       if (res.error) {
@@ -205,7 +205,7 @@ export async function middleware(request: NextRequest) {
           .from('UserProgrammeAccess')
           .select('*', { count: 'exact', head: true })
           .eq('userId', user.id)
-          .eq('programmeId', progCookie) as Promise<{ count: number | null; error: unknown }>,
+          .eq('programmeId', progCookie) as unknown as Promise<{ count: number | null; error: unknown }>,
         5000,
       )
       if (res.error) {
