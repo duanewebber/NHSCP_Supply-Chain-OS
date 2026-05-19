@@ -6,6 +6,9 @@ import {
   WarehouseType,
   ProductCategory,
   BbbeeLevel,
+  ProgrammeSector,
+  ProgrammeStatus,
+  UserRole,
 } from '@prisma/client'
 
 const prisma = new PrismaClient()
@@ -461,10 +464,60 @@ const GAUTENG_FACILITIES: FacilityInput[] = [
   { name: 'Tshepong Clinic',                         facilityCode: 'GP-TSH-050', type: FacilityType.CLINIC,                   tier: FacilityTier.STANDARD,  districtCode: 'DC42', address: 'Tshepong, Sebokeng, Sedibeng, 1983',            latitude: -26.5900, longitude: 27.8133 },
 ]
 
+// ─── PROGRAMMES ──────────────────────────────────────────────────────────────
+// Seed canonical programme records so the programme picker has real data.
+// Upserted on contractRef (unique) — idempotent on re-run.
+
+const PROGRAMMES = [
+  {
+    contractRef:   'RT75-2025',
+    name:          'RT75-2025 National Condom Programme',
+    shortName:     'RT75-2025',
+    sector:        ProgrammeSector.HEALTH,
+    status:        ProgrammeStatus.ACTIVE,
+    contractStart: new Date('2024-04-01'),
+    contractEnd:   new Date('2027-03-31'),
+  },
+  {
+    contractRef:   'NACOSA-ARV-2025',
+    name:          'NACOSA ARV Programme',
+    shortName:     'NACOSA ARV',
+    sector:        ProgrammeSector.HEALTH,
+    status:        ProgrammeStatus.ACTIVE,
+    contractStart: new Date('2025-01-01'),
+    contractEnd:   new Date('2025-12-31'),
+  },
+]
+
+// ─── TEST USERS (dev / staging only) ─────────────────────────────────────────
+// These UserProfile rows require matching Supabase auth.users rows.
+// For local dev: create via `supabase auth admin create-user` or the Supabase
+// dashboard. The id must match the auth.users.id exactly.
+//
+// NACOSA test PM — used to validate programme isolation:
+//   only NACOSA ARV should appear in the programme picker for this account.
+//
+// Fixed UUID so the seed stays deterministic across environments.
+const NACOSA_PM_ID = 'a1b2c3d4-e5f6-7890-abcd-ef0000000001'
+
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 
 async function main() {
   console.log('Seeding NHSCP database...\n')
+
+  // Programmes
+  for (const prog of PROGRAMMES) {
+    await prisma.programme.upsert({
+      where:  { contractRef: prog.contractRef },
+      update: { name: prog.name, shortName: prog.shortName, sector: prog.sector, status: prog.status, contractStart: prog.contractStart, contractEnd: prog.contractEnd },
+      create: prog,
+    })
+  }
+  console.log(`✓ ${PROGRAMMES.length} programmes`)
+
+  const programmeByContractRef = Object.fromEntries(
+    (await prisma.programme.findMany()).map(p => [p.contractRef, p])
+  )
 
   // Provinces
   for (const p of PROVINCES) {
@@ -571,6 +624,28 @@ async function main() {
     })
   }
   console.log(`✓ ${GAUTENG_FACILITIES.length} Gauteng pilot facilities`)
+
+  // Test users (dev / staging only)
+  // UserProfile.id must match Supabase auth.users.id.
+  // Create the auth user separately (Supabase dashboard or CLI):
+  //   email: nacosa.pm@test.nhscp.co.za  password: NhscpTest2025!
+  await prisma.userProfile.upsert({
+    where:  { id: NACOSA_PM_ID },
+    update: { email: 'nacosa.pm@test.nhscp.co.za', name: 'NACOSA Test PM', role: UserRole.PROVINCIAL_MANAGER, active: true },
+    create: { id: NACOSA_PM_ID, email: 'nacosa.pm@test.nhscp.co.za', name: 'NACOSA Test PM', role: UserRole.PROVINCIAL_MANAGER, active: true },
+  })
+  console.log('✓ NACOSA test PM user profile')
+
+  // UserProgrammeAccess: NACOSA PM → NACOSA ARV only
+  const nacosaProg = programmeByContractRef['NACOSA-ARV-2025']
+  if (nacosaProg) {
+    await prisma.userProgrammeAccess.upsert({
+      where:  { userId_programmeId: { userId: NACOSA_PM_ID, programmeId: nacosaProg.id } },
+      update: { role: UserRole.PROVINCIAL_MANAGER },
+      create: { userId: NACOSA_PM_ID, programmeId: nacosaProg.id, role: UserRole.PROVINCIAL_MANAGER },
+    })
+    console.log('✓ NACOSA test PM programme access (NACOSA ARV only)')
+  }
 
   console.log('\nSeeding complete.')
 }
