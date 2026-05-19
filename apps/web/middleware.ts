@@ -12,6 +12,9 @@ const PROGRAMME_SKIP_PREFIXES = [
   '/pod/',
 ]
 
+// Programme IDs are slug-like: letters, digits, hyphens, underscores, 1–64 chars
+const PROGRAMME_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/
+
 function shouldSkipProgramme(pathname: string): boolean {
   return PROGRAMME_SKIP_PREFIXES.some(p => pathname.startsWith(p))
 }
@@ -23,6 +26,16 @@ function adminClient() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { persistSession: false } }
   )
+}
+
+// Wrap any promise with a timeout that rejects on expiry
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`DB call timed out after ${ms}ms`)), ms)
+    ),
+  ])
 }
 
 export async function middleware(request: NextRequest) {
@@ -49,13 +62,19 @@ export async function middleware(request: NextRequest) {
   })
 
   // Refresh session — required for Server Components to read auth state
-  const getUserWithTimeout = () => Promise.race([
-    supabase.auth.getUser(),
-    new Promise<{ data: { user: null } }>((resolve) =>
-      setTimeout(() => resolve({ data: { user: null } }), 3000)
-    ),
-  ])
-  const { data: { user } } = await getUserWithTimeout()
+  let user: Awaited<ReturnType<typeof supabase.auth.getUser>>['data']['user'] = null
+  try {
+    const result = await Promise.race([
+      supabase.auth.getUser(),
+      new Promise<{ data: { user: null } }>((resolve) =>
+        setTimeout(() => resolve({ data: { user: null } }), 3000)
+      ),
+    ])
+    user = result.data.user
+  } catch (err) {
+    console.error('[middleware] getUser timed out or failed:', err)
+    // Treat as unauthenticated — do not expose error details to client
+  }
 
   const pathname = request.nextUrl.pathname
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/register')
@@ -88,21 +107,32 @@ export async function middleware(request: NextRequest) {
   // ── Programme context injection ─────────────────────────────────────────────
   if (user && !shouldSkipProgramme(pathname)) {
     const admin = adminClient()
-    const progCookie = request.cookies.get('nhscp-prog')?.value
+    const rawCookie = request.cookies.get('nhscp-prog')?.value
+    // Validate cookie format before using — prevents header injection
+    const progCookie = rawCookie && PROGRAMME_ID_RE.test(rawCookie) ? rawCookie : null
 
     if (!progCookie) {
       // Fetch role and accessible programme IDs in parallel
-      const [profileRes, accessRes] = await Promise.all([
-        admin
-          .from('UserProfile')
-          .select('role')
-          .eq('id', user.id)
-          .single(),
-        admin
-          .from('UserProgrammeAccess')
-          .select('programmeId')
-          .eq('userId', user.id),
-      ])
+      let profileRes: { data: { role: string } | null; error: unknown }
+      let accessRes: { data: { programmeId: string }[] | null; error: unknown }
+
+      try {
+        ;[profileRes, accessRes] = await withTimeout(
+          Promise.all([
+            admin.from('UserProfile').select('role').eq('id', user.id).single() as Promise<typeof profileRes>,
+            admin.from('UserProgrammeAccess').select('programmeId').eq('userId', user.id) as Promise<typeof accessRes>,
+          ]),
+          5000,
+        )
+      } catch (err) {
+        console.error('[middleware] DB lookup failed (no-cookie path):', err)
+        return new NextResponse('Service Unavailable', { status: 503 })
+      }
+
+      if (profileRes.error || accessRes.error) {
+        console.error('[middleware] DB error (no-cookie path):', profileRes.error ?? accessRes.error)
+        return new NextResponse('Service Unavailable', { status: 503 })
+      }
 
       const isSuperAdmin = profileRes.data?.role === 'SUPER_ADMIN'
       const programmes: { programmeId: string }[] = accessRes.data ?? []
@@ -112,7 +142,6 @@ export async function middleware(request: NextRequest) {
         const redirectUrl = request.nextUrl.clone()
         redirectUrl.pathname = '/select-programme'
         const redirectResponse = NextResponse.redirect(redirectUrl)
-        // Copy auth cookies to redirect response
         supabaseResponse.cookies.getAll().forEach(c =>
           redirectResponse.cookies.set(c.name, c.value)
         )
@@ -122,7 +151,6 @@ export async function middleware(request: NextRequest) {
       // Auto-inject for single-programme users — set cookie + header
       const programmeId = programmes[0].programmeId
       const response = NextResponse.next({ request })
-      // Copy auth cookies
       supabaseResponse.cookies.getAll().forEach(c =>
         response.cookies.set(c.name, c.value)
       )
@@ -131,34 +159,61 @@ export async function middleware(request: NextRequest) {
         sameSite: 'lax',
         path: '/',
         maxAge: 60 * 60 * 24 * 30, // 30 days
+        secure: process.env.NODE_ENV === 'production',
       })
       response.headers.set('X-Programme-Id', programmeId)
       return response
     }
 
-    // Cookie present — validate
-    const { data: profile } = await admin
-      .from('UserProfile')
-      .select('role')
-      .eq('id', user.id)
-      .single()
+    // Cookie present and format-valid — validate access
+    let profile: { role: string } | null = null
+
+    try {
+      const res = await withTimeout(
+        admin.from('UserProfile').select('role').eq('id', user.id).single() as Promise<{ data: { role: string } | null; error: unknown }>,
+        5000,
+      )
+      if (res.error) {
+        console.error('[middleware] DB error fetching profile (cookie path):', res.error)
+        return new NextResponse('Service Unavailable', { status: 503 })
+      }
+      profile = res.data
+    } catch (err) {
+      console.error('[middleware] DB timeout fetching profile (cookie path):', err)
+      return new NextResponse('Service Unavailable', { status: 503 })
+    }
 
     const isSuperAdmin = profile?.role === 'SUPER_ADMIN'
 
     if (isSuperAdmin) {
-      // Trust cookie without DB access check
+      // Trust validated-format cookie without DB access check
       supabaseResponse.headers.set('X-Programme-Id', progCookie)
       return supabaseResponse
     }
 
     // Non-admin: verify access still exists
-    const { count } = await admin
-      .from('UserProgrammeAccess')
-      .select('*', { count: 'exact', head: true })
-      .eq('userId', user.id)
-      .eq('programmeId', progCookie)
+    let count: number | null = null
 
-    if (!count || count === 0) {
+    try {
+      const res = await withTimeout(
+        admin
+          .from('UserProgrammeAccess')
+          .select('*', { count: 'exact', head: true })
+          .eq('userId', user.id)
+          .eq('programmeId', progCookie) as Promise<{ count: number | null; error: unknown }>,
+        5000,
+      )
+      if (res.error) {
+        console.error('[middleware] DB error checking access (cookie path):', res.error)
+        return new NextResponse('Service Unavailable', { status: 503 })
+      }
+      count = res.count
+    } catch (err) {
+      console.error('[middleware] DB timeout checking access (cookie path):', err)
+      return new NextResponse('Service Unavailable', { status: 503 })
+    }
+
+    if (!count) {
       // Stale/deleted access — clear cookie + redirect
       const redirectUrl = request.nextUrl.clone()
       redirectUrl.pathname = '/select-programme'
