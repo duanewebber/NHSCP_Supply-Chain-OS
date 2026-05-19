@@ -42,3 +42,48 @@ describe('getProgrammeId', () => {
     expect(() => getProgrammeId()).toThrow('X-Programme-Id header missing')
   })
 })
+
+describe('getProgramme', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('calls findUniqueOrThrow with the header programme ID and returns the result', async () => {
+    const { headers } = await import('next/headers')
+    const { prisma } = await import('@/lib/prisma')
+
+    vi.mocked(headers).mockReturnValue({
+      get: (name: string) => (name === 'X-Programme-Id' ? 'prog_rt75_2025' : null),
+    } as ReturnType<typeof headers>)
+
+    const mockProgramme = {
+      id: 'prog_rt75_2025',
+      name: 'National Health Sector Condom Programme',
+      shortName: 'NHSCP',
+      contractRef: 'RT75-2025',
+    }
+    vi.mocked(prisma.programme.findUniqueOrThrow).mockResolvedValue(mockProgramme as never)
+
+    const { getProgramme } = await import('../programme')
+    const result = await getProgramme()
+
+    expect(prisma.programme.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: 'prog_rt75_2025' } })
+    expect(result).toEqual(mockProgramme)
+  })
+
+  it('propagates Prisma errors when programme is not found', async () => {
+    const { headers } = await import('next/headers')
+    const { prisma } = await import('@/lib/prisma')
+
+    vi.mocked(headers).mockReturnValue({
+      get: (name: string) => (name === 'X-Programme-Id' ? 'prog_unknown' : null),
+    } as ReturnType<typeof headers>)
+
+    vi.mocked(prisma.programme.findUniqueOrThrow).mockRejectedValue(
+      new Error('No Programme found')
+    )
+
+    const { getProgramme } = await import('../programme')
+    await expect(getProgramme()).rejects.toThrow('No Programme found')
+  })
+})
