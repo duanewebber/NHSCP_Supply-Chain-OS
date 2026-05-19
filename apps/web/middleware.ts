@@ -149,7 +149,12 @@ export async function middleware(request: NextRequest) {
       }
 
       // Auto-inject for single-programme users — set cookie + header
-      const programmeId = programmes[0].programmeId
+      const rawProgrammeId = programmes[0].programmeId
+      if (!PROGRAMME_ID_RE.test(rawProgrammeId)) {
+        console.error('[middleware] Invalid programmeId format in DB:', rawProgrammeId)
+        return new NextResponse('Internal Server Error', { status: 500 })
+      }
+      const programmeId = rawProgrammeId
       const response = NextResponse.next({ request })
       supabaseResponse.cookies.getAll().forEach(c =>
         response.cookies.set(c.name, c.value)
