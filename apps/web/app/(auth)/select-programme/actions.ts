@@ -12,19 +12,35 @@ export async function selectProgramme(programmeId: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // Validate access: SUPER_ADMIN can select any programme; others need an access row
-  const profile = await prisma.userProfile.findUnique({
-    where: { id: user.id },
-    select: { role: true },
-  })
-
-  if (profile?.role !== 'SUPER_ADMIN') {
-    const count = await prisma.userProgrammeAccess.count({
-      where: { userId: user.id, programmeId },
+  try {
+    // Fetch role — user must have a provisioned profile
+    const profile = await prisma.userProfile.findUnique({
+      where: { id: user.id },
+      select: { role: true },
     })
-    if (count === 0) {
-      redirect('/select-programme')
+
+    // No profile = not provisioned; send back to picker
+    if (!profile) redirect('/select-programme')
+
+    if (profile.role !== 'SUPER_ADMIN') {
+      // Non-admin must have an explicit access row
+      const count = await prisma.userProgrammeAccess.count({
+        where: { userId: user.id, programmeId },
+      })
+      if (count === 0) redirect('/select-programme')
     }
+
+    // Verify programme exists and is ACTIVE (guards against SUPER_ADMIN selecting inactive ones)
+    const programme = await prisma.programme.findUnique({
+      where: { id: programmeId },
+      select: { id: true, status: true },
+    })
+    if (!programme || programme.status !== 'ACTIVE') redirect('/select-programme')
+  } catch (err) {
+    // redirect() throws a NEXT_REDIRECT — rethrow it; catch everything else
+    if (err instanceof Error && err.message === 'NEXT_REDIRECT') throw err
+    console.error('[selectProgramme] DB error:', err)
+    redirect('/select-programme?error=server')
   }
 
   cookies().set('nhscp-prog', programmeId, {
