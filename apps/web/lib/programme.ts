@@ -1,12 +1,37 @@
 /**
- * Programme context resolution.
- * Reads the active programme for the current authenticated user from UserProgrammeAccess.
+ * Programme context — reads active programme from request header injected by middleware.
  * Import only in Server Components and Server Actions.
  */
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { cache } from 'react'
+import { headers } from 'next/headers'
 import { prisma } from '@/lib/prisma'
+import type { Programme } from '@prisma/client'
 
+// ─── New header-based API ────────────────────────────────────────────────────
+
+/**
+ * Read the active programmeId from the X-Programme-Id request header.
+ * Call only from Server Components and Server Actions (after middleware runs).
+ * Throws if the header is missing — should never happen post-middleware.
+ */
+export function getProgrammeId(): string {
+  const id = headers().get('X-Programme-Id')
+  if (!id) throw new Error('X-Programme-Id header missing — middleware did not run')
+  return id
+}
+
+/**
+ * Return full Programme record for display (name, shortName, contractRef).
+ * Cached per-request via React cache() — safe to call multiple times.
+ */
+export const getProgramme = cache(async (): Promise<Programme> => {
+  const id = getProgrammeId()
+  return prisma.programme.findUniqueOrThrow({ where: { id } })
+})
+
+// ─── Deprecated compat shim ──────────────────────────────────────────────────
+
+/** @deprecated Use getProgrammeId() instead. Will be removed in Sprint 10. */
 export interface ProgrammeContext {
   programmeId: string
   programmeName: string
@@ -14,33 +39,15 @@ export interface ProgrammeContext {
 }
 
 /**
- * Resolves the active programme for the current authenticated user.
- * Throws a redirect to /login if not authenticated.
- * Throws a redirect to /programmes/select if user has no programme access.
- *
- * Usage (Server Component):
- *   const ctx = await getProgrammeContext()
- *   const orders = await prisma.order.findMany({ where: { programmeId: ctx.programmeId } })
+ * @deprecated Use getProgrammeId() + getProgramme() instead.
+ * Kept for backward compatibility — callers still use old DB-query pattern.
+ * Will be removed in Sprint 10.
  */
 export async function getProgrammeContext(): Promise<ProgrammeContext> {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const access = await prisma.userProgrammeAccess.findFirst({
-    where: { userId: user.id, programme: { status: 'ACTIVE' } },
-    include: { programme: { select: { id: true, name: true, shortName: true } } },
-    orderBy: { createdAt: 'asc' },
-  })
-
-  if (!access) redirect('/programmes/select')
-  if (!access.programme) redirect('/programmes/select')
-
+  const programme = await getProgramme()
   return {
-    programmeId: access.programme.id,
-    programmeName: access.programme.name,
-    programmeShortName: access.programme.shortName,
+    programmeId: programme.id,
+    programmeName: programme.name,
+    programmeShortName: programme.shortName,
   }
 }
