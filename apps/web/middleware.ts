@@ -68,13 +68,21 @@ export async function middleware(request: NextRequest) {
   if (!user && !isAuthRoute && !isPublicRoute) {
     const redirectUrl = request.nextUrl.clone()
     redirectUrl.pathname = '/login'
-    return NextResponse.redirect(redirectUrl)
+    const redirectResponse = NextResponse.redirect(redirectUrl)
+    supabaseResponse.cookies.getAll().forEach(c =>
+      redirectResponse.cookies.set(c.name, c.value)
+    )
+    return redirectResponse
   }
 
   if (user && (isAuthRoute || isRootRoute)) {
     const redirectUrl = request.nextUrl.clone()
     redirectUrl.pathname = '/dashboard'
-    return NextResponse.redirect(redirectUrl)
+    const redirectResponse = NextResponse.redirect(redirectUrl)
+    supabaseResponse.cookies.getAll().forEach(c =>
+      redirectResponse.cookies.set(c.name, c.value)
+    )
+    return redirectResponse
   }
 
   // ── Programme context injection ─────────────────────────────────────────────
