@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { generateToken, podTokenExpiresAt } from '@/lib/tokens'
+import { getProgrammeId } from '@/lib/programme'
 import { sendWhatsApp } from '@/lib/whatsapp'
 import { audit } from '@/lib/audit'
 import { assignOrderNumber } from '@/lib/orderRef'
@@ -44,10 +45,12 @@ export async function createOrder(formData: FormData) {
   }
   if (lines.length === 0) throw new Error('Add at least one product line')
 
+  const programmeId = getProgrammeId()
+
   const order = await prisma.order.create({
     data: {
       facilityId,
-      programmeId:    'prog_rt75_2025',
+      programmeId,
       fundId,
       status:         'SUBMITTED',
       submittedAt:    new Date(),

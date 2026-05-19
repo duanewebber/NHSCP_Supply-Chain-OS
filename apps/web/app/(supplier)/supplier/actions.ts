@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeId } from '@/lib/programme'
 
 export async function declareStock(formData: FormData) {
   const supabase = createClient()
@@ -26,9 +27,11 @@ export async function declareStock(formData: FormData) {
     throw new Error('Missing required fields')
   }
 
+  const programmeId = getProgrammeId()
+
   // Verify product is on supplier's contract for this programme
   const contractLine = await prisma.contractLine.findFirst({
-    where: { supplierId: profile.supplierId, productId, programmeId: 'prog_rt75_2025' },
+    where: { supplierId: profile.supplierId, productId, programmeId },
   })
   if (!contractLine) throw new Error('Product not on your contract')
 
@@ -36,7 +39,7 @@ export async function declareStock(formData: FormData) {
     data: {
       supplierId:       profile.supplierId,
       productId,
-      programmeId:      'prog_rt75_2025',
+      programmeId,
       batchNumber,
       quantityUnits,
       pipelineStatus:   pipelineStatus as any,
