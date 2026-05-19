@@ -84,6 +84,11 @@ export default async function SelectProgrammePage() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 16px' }}>
+      <style>{`
+        .prog-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s; width: 100%; }
+        .prog-card:hover { border-color: #2a8c31; background: #243b2b; }
+        .prog-card:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
+      `}</style>
       {/* Header */}
       <div style={{ marginBottom: '40px', textAlign: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '16px' }}>
@@ -115,26 +120,7 @@ export default async function SelectProgrammePage() {
               >
                 <button
                   type="submit"
-                  style={{
-                    background: '#1e293b',
-                    border: '1px solid #334155',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'border-color 0.15s, background 0.15s',
-                    width: '100%',
-                  }}
-                  onMouseEnter={e => {
-                    const el = e.currentTarget as HTMLButtonElement
-                    el.style.borderColor = '#2a8c31'
-                    el.style.background = '#243b2b'
-                  }}
-                  onMouseLeave={e => {
-                    const el = e.currentTarget as HTMLButtonElement
-                    el.style.borderColor = '#334155'
-                    el.style.background = '#1e293b'
-                  }}
+                  className="prog-card"
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '12px' }}>
                     <div style={{ color: '#4ade80', background: '#14532d', borderRadius: '8px', padding: '8px', display: 'flex' }}>
