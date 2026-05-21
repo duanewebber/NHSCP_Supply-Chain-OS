@@ -66,25 +66,28 @@ enum MunicipalityType {
 // ─── FACILITIES ──────────────────────────────────────────────────────────────
 
 model HealthFacility {
-  id               String       @id @default(cuid())
-  name             String
-  facilityCode     String       @unique
-  type             FacilityType
-  tier             FacilityTier @default(STANDARD)
-  districtId       String
-  municipalityId   String?
-  address          String?
-  latitude         Float?
-  longitude        Float?
-  contactPerson    String?
-  phone            String?
-  email            String?
-  nacosaAffiliated Boolean      @default(false)
-  active           Boolean      @default(true)
-  onboarded        Boolean      @default(false)
-  deliveryZoneId   String?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  id                  String       @id @default(cuid())
+  name                String
+  facilityCode        String       @unique
+  type                FacilityType
+  tier                FacilityTier @default(STANDARD)
+  districtId          String
+  municipalityId      String?
+  address             String?
+  latitude            Float?
+  longitude           Float?
+  contactPerson       String?
+  phone               String?
+  email               String?
+  nacosaAffiliated    Boolean      @default(false)
+  active              Boolean      @default(true)
+  onboarded           Boolean      @default(false)
+  deliveryZoneId      String?
+  bedCount            Int?
+  catchmentPopulation Int?
+  dhis2OrgUnitId      String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
   district     District      @relation(fields: [districtId], references: [id])
   municipality Municipality? @relation(fields: [municipalityId], references: [id])
@@ -182,6 +185,9 @@ model Product {
   maxStorageTempC Float?
   unitOfMeasure   String          @default("EACH")
   unitsPerCarton  Int             @default(1)
+  innName         String?
+  emlListed       Boolean         @default(false)
+  scheduleCode    Int?
   active          Boolean         @default(true)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -240,21 +246,24 @@ model StockLevel {
 // ─── ORDERS ──────────────────────────────────────────────────────────────────
 
 model Order {
-  id            String      @id @default(cuid())
-  orderRef      String      @unique @default(cuid())
-  facilityId    String?
-  programmeId   String?
-  fundId        String?
-  participantId String?
-  magicTokenId  String?     @unique
-  status        OrderStatus @default(DRAFT)
-  submittedAt   DateTime?
-  requiredBy    DateTime?
-  approvedAt    DateTime?
-  approvedBy    String?
-  notes         String?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id              String      @id @default(cuid())
+  orderRef        String      @unique @default(cuid())
+  orderNumber     String?     @unique
+  orderType       OrderType   @default(ROUTINE)
+  motivationText  String?
+  facilityId      String?
+  programmeId     String?
+  fundId          String?
+  participantId   String?
+  magicTokenId    String?     @unique
+  status          OrderStatus @default(DRAFT)
+  submittedAt     DateTime?
+  requiredBy      DateTime?
+  approvedAt      DateTime?
+  approvedBy      String?
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   facility    HealthFacility? @relation(fields: [facilityId], references: [id])
   programme   Programme?      @relation(fields: [programmeId], references: [id])
@@ -269,6 +278,14 @@ model Order {
   @@index([programmeId])
   @@index([fundId])
   @@index([participantId])
+  @@schema("public")
+}
+
+enum OrderType {
+  ROUTINE
+  EMERGENCY
+  BUY_OUT
+
   @@schema("public")
 }
 
@@ -305,6 +322,7 @@ model OrderLine {
 model Delivery {
   id               String         @id @default(cuid())
   deliveryRef      String         @unique @default(cuid())
+  grnNumber        String?        @unique
   orderId          String?
   warehouseId      String
   facilityId       String
@@ -431,22 +449,42 @@ model UserProgrammeAccess {
 // ─── SUPPLIERS ───────────────────────────────────────────────────────────────
 
 model Supplier {
-  id                  String   @id @default(cuid())
+  id                  String      @id @default(cuid())
   name                String
-  supplierCode        String   @unique
+  supplierCode        String      @unique
   registrationNo      String?
+  csdNumber           String?
+  bbbeeLevel          BbbeeLevel?
+  bbbeeExpiryDate     DateTime?
+  pppfaPoints         Float?
   contactName         String?
   contactEmail        String?
   contactPhone        String?
-  saLocalManufacturer Boolean  @default(false)
-  active              Boolean  @default(true)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  saLocalManufacturer Boolean     @default(false)
+  active              Boolean     @default(true)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 
   contractLines     ContractLine[]
   stockDeclarations SupplierStockDeclaration[]
 
   @@index([saLocalManufacturer])
+  @@schema("public")
+}
+
+enum BbbeeLevel {
+  LEVEL_1
+  LEVEL_2
+  LEVEL_3
+  LEVEL_4
+  LEVEL_5
+  LEVEL_6
+  LEVEL_7
+  LEVEL_8
+  NON_COMPLIANT
+  EME
+  QSE
+
   @@schema("public")
 }
 
@@ -793,5 +831,47 @@ model StockoutAlert {
   @@index([status])
   @@index([participantId])
   @@index([status, urgency])
+  @@schema("public")
+}
+
+// ─── AUDIT LOG ────────────────────────────────────────────────────────────────
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  APPROVE
+  REJECT
+  DISPATCH
+  DELIVER
+  ALLOCATE
+  RESOLVE
+  LOGIN
+  LOGOUT
+  EXPORT
+  IMPORT
+
+  @@schema("public")
+}
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  userId      String?
+  userEmail   String?
+  action      AuditAction
+  entityType  String
+  entityId    String
+  programmeId String?
+  before      Json?
+  after       Json?
+  ipAddress   String?
+  userAgent   String?
+  notes       String?
+  createdAt   DateTime    @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([programmeId])
+  @@index([createdAt])
   @@schema("public")
 }

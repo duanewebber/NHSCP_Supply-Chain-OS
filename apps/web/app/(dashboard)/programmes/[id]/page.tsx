@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+import { addUserToProgramme, removeUserFromProgramme } from './actions'
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
   DRAFT:     { label: 'Draft',     className: 'bg-gray-100 text-gray-600' },
@@ -10,20 +11,36 @@ const STATUS_STYLE: Record<string, { label: string; className: string }> = {
 }
 
 export default async function ProgrammeSettingsPage({ params }: { params: { id: string } }) {
-  const programme = await prisma.programme.findUnique({
-    where: { id: params.id },
-    include: {
-      _count: {
-        select: {
-          orders: true,
-          deliveries: true,
-          demandWindows: true,
+  const [programme, accessRows] = await Promise.all([
+    prisma.programme.findUnique({
+      where: { id: params.id },
+      include: {
+        _count: {
+          select: {
+            orders: true,
+            deliveries: true,
+            demandWindows: true,
+          },
         },
       },
-    },
-  })
+    }),
+    prisma.userProgrammeAccess.findMany({
+      where: { programmeId: params.id },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ])
 
   if (!programme) notFound()
+
+  // Fetch user profiles for the access rows
+  const userIds = accessRows.map((r) => r.userId)
+  const userProfiles = userIds.length > 0
+    ? await prisma.userProfile.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, email: true, name: true, role: true },
+      })
+    : []
+  const userMap = Object.fromEntries(userProfiles.map((u) => [u.id, u]))
 
   const style = STATUS_STYLE[programme.status] ?? { label: programme.status, className: 'bg-gray-100 text-gray-600' }
 
@@ -79,6 +96,126 @@ export default async function ProgrammeSettingsPage({ params }: { params: { id: 
             <p className="text-[10px] font-semibold uppercase tracking-widest mt-0.5" style={{ color: '#94a3b8' }}>{label}</p>
           </div>
         ))}
+      </div>
+
+      {/* Programme Users */}
+      <div
+        style={{
+          background: '#1e293b',
+          border: '1px solid #334155',
+          borderRadius: '12px',
+          overflow: 'hidden',
+          marginTop: '20px',
+        }}
+      >
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <p style={{ color: '#f1f5f9', fontSize: '14px', fontWeight: 600, margin: 0 }}>Programme Users</p>
+            <p style={{ color: '#94a3b8', fontSize: '12px', margin: '2px 0 0' }}>{accessRows.length} user{accessRows.length !== 1 ? 's' : ''} with access</p>
+          </div>
+        </div>
+
+        {/* Add User Form */}
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid #334155', background: '#0f172a22' }}>
+          <form action={addUserToProgramme.bind(null, params.id) as unknown as (formData: FormData) => Promise<void>} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <input
+              type="email"
+              name="email"
+              required
+              placeholder="user@example.com"
+              style={{
+                flex: 1,
+                background: '#0f172a',
+                border: '1px solid #334155',
+                borderRadius: '6px',
+                padding: '7px 10px',
+                color: '#f1f5f9',
+                fontSize: '12px',
+                outline: 'none',
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                background: '#3b82f6',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '6px',
+                padding: '7px 14px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Add User
+            </button>
+          </form>
+        </div>
+
+        {/* Users Table */}
+        {accessRows.length === 0 ? (
+          <div style={{ padding: '24px 20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+            No users assigned to this programme yet.
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid #334155' }}>
+                {['Email', 'Name', 'Role', ''].map((h) => (
+                  <th
+                    key={h}
+                    style={{
+                      padding: '10px 20px',
+                      textAlign: 'left',
+                      color: '#64748b',
+                      fontSize: '10px',
+                      fontWeight: 600,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                    }}
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {accessRows.map((row) => {
+                const user = userMap[row.userId]
+                return (
+                  <tr key={row.id} style={{ borderBottom: '1px solid #1e3a5f' }}>
+                    <td style={{ padding: '10px 20px', color: '#f1f5f9' }}>{user?.email ?? row.userId}</td>
+                    <td style={{ padding: '10px 20px', color: '#94a3b8' }}>{user?.name ?? '—'}</td>
+                    <td style={{ padding: '10px 20px', color: '#94a3b8' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 600, color: '#60a5fa' }}>
+                        {row.role.replace(/_/g, ' ')}
+                      </span>
+                    </td>
+                    <td style={{ padding: '10px 20px', textAlign: 'right' }}>
+                      <form action={removeUserFromProgramme.bind(null, params.id, row.userId)}>
+                        <button
+                          type="submit"
+                          style={{
+                            background: 'transparent',
+                            border: '1px solid #ef444433',
+                            borderRadius: '4px',
+                            color: '#ef4444',
+                            fontSize: '11px',
+                            padding: '3px 8px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   )

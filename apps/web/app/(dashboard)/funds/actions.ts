@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeId } from '@/lib/programme'
 
 async function requireAdmin() {
   const supabase = createClient()
@@ -31,6 +32,8 @@ export async function createFund(formData: FormData) {
   const amountCommitted = parseFloat(amountStr)
   if (isNaN(amountCommitted) || amountCommitted <= 0) throw new Error('Invalid amount')
 
+  const programmeId = getProgrammeId()
+
   const fund = await prisma.fund.create({
     data: {
       fundRef,
@@ -41,7 +44,7 @@ export async function createFund(formData: FormData) {
       startDate: startDateRaw ? new Date(startDateRaw) : null,
       endDate:   endDateRaw   ? new Date(endDateRaw)   : null,
       notes,
-      programmeId: 'prog_rt75_2025',
+      programmeId,
     },
   })
 

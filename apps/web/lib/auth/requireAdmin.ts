@@ -7,6 +7,6 @@ export async function requireAdmin() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
   const profile = await prisma.userProfile.findUnique({ where: { id: user.id } })
-  if (!profile || profile.role !== 'SUPER_ADMIN') throw new Error('Unauthorized')
+  if (!profile || profile.role !== 'SUPER_ADMIN') redirect('/dashboard')
   return profile
 }

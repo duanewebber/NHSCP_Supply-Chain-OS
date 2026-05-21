@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { declareStock } from '../actions'
+import { getProgrammeId } from '@/lib/programme'
 
 export default async function DeclareStockPage() {
   const supabase = createClient()
@@ -12,8 +13,10 @@ export default async function DeclareStockPage() {
   const profile = await prisma.userProfile.findUnique({ where: { id: user.id } })
   if (!profile?.supplierId) redirect('/login')
 
+  const programmeId = getProgrammeId()
+
   const contractLines = await prisma.contractLine.findMany({
-    where: { supplierId: profile.supplierId, programmeId: 'prog_rt75_2025' },
+    where: { supplierId: profile.supplierId, programmeId },
     include: { product: true },
     orderBy: { product: { name: 'asc' } },
   })

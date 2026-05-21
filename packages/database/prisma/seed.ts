@@ -5,6 +5,10 @@ import {
   MunicipalityType,
   WarehouseType,
   ProductCategory,
+  BbbeeLevel,
+  ProgrammeSector,
+  ProgrammeStatus,
+  UserRole,
 } from '@prisma/client'
 
 const prisma = new PrismaClient()
@@ -173,24 +177,28 @@ const PRODUCTS = [
     sku: 'RT75-02-001', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 200,
+    innName: 'Condom, male', emlListed: false,
   },
   {
     name: 'Condoms, Male — Banana (Yellow), Pack of 200',
     sku: 'RT75-02-002', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 200,
+    innName: 'Condom, male', emlListed: false,
   },
   {
     name: 'Condoms, Male — Grape (Purple), Pack of 200',
     sku: 'RT75-02-003', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 200,
+    innName: 'Condom, male', emlListed: false,
   },
   {
     name: 'Condoms, Male — Strawberry (Red), Pack of 200',
     sku: 'RT75-02-004', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 200,
+    innName: 'Condom, male', emlListed: false,
   },
   // ── Male Youth Condoms (Pack of 144) ──
   {
@@ -198,24 +206,28 @@ const PRODUCTS = [
     sku: 'RT75-03-001', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 144,
+    innName: 'Condom, male', emlListed: false,
   },
   {
     name: 'Condoms, Male Youth — Grape (Purple), Pack of 144',
     sku: 'RT75-03-002', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 144,
+    innName: 'Condom, male', emlListed: false,
   },
   {
     name: 'Condoms, Male Youth — Banana (Yellow), Pack of 144',
     sku: 'RT75-03-003', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 144,
+    innName: 'Condom, male', emlListed: false,
   },
   {
     name: 'Condoms, Male Youth — Strawberry (Red), Pack of 144',
     sku: 'RT75-03-004', category: ProductCategory.MALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'PACK', unitsPerCarton: 144,
+    innName: 'Condom, male', emlListed: false,
   },
   // ── Female Condoms (Single unit) ──
   {
@@ -223,18 +235,21 @@ const PRODUCTS = [
     sku: 'RT75-04-001', category: ProductCategory.FEMALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'EACH', unitsPerCarton: 1,
+    innName: 'Condom, female', emlListed: false,
   },
   {
     name: 'Condoms, Female — Vanilla (Cream), Single',
     sku: 'RT75-04-002', category: ProductCategory.FEMALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'EACH', unitsPerCarton: 1,
+    innName: 'Condom, female', emlListed: false,
   },
   {
     name: 'Condoms, Female — Caramel (Nude/Brown), Single',
     sku: 'RT75-04-003', category: ProductCategory.FEMALE_CONDOM,
     tenderRef: 'RT75-2025', manufacturer: null, countryOfOrigin: null,
     shelfLifeDays: 1825, unitOfMeasure: 'EACH', unitsPerCarton: 1,
+    innName: 'Condom, female', emlListed: false,
   },
 ]
 
@@ -251,43 +266,49 @@ const RT75_SUPPLIERS = [
     name: 'Promed Technologies (Pty) Ltd',
     contactEmail: null,
     saLocalManufacturer: true,
+    csdNumber: 'MAAA0100002',
+    bbbeeLevel: BbbeeLevel.LEVEL_1,
   },
   {
     supplierCode: 'RT75-003',
     name: 'International Health Pharmaceutical Suppliers (Pty) Ltd',
     contactEmail: null,
     saLocalManufacturer: true,
+    csdNumber: 'MAAA0100003',
+    bbbeeLevel: BbbeeLevel.LEVEL_1,
   },
   // ── Import Suppliers ──────────────────────────────────────────────────────
-  { supplierCode: 'RT75-001', name: 'Medi-Core Technologies (Pty) Ltd',             saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-004', name: 'Medtex SA (Pty) Ltd',                          saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-005', name: 'Ikhaka Medical (Pty) Ltd',                     saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-006', name: 'Sebenzani Trading (Pty) Ltd',                  saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-007', name: 'Meddreg Technology cc',                        saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-008', name: 'Medilac Group (Pty) Ltd',                      saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-009', name: 'Chemical World (Pty) Ltd',                     saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-010', name: '1 Stop Medical Supplies cc',                   saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-011', name: 'Crystal Pier Trading 148 (Pty) Ltd',           saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-012', name: 'Unami Solutions (Pty) Ltd',                    saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-013', name: 'Quality Medical (Pty) Ltd',                    saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-014', name: 'Modiga Med (Pty) Ltd',                         saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-015', name: 'Evergreen Latex cc',                           saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-016', name: 'Zwanga Tor (Pty) Ltd',                         saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-017', name: 'Biocor Hospital Supplies (Pty) Ltd',           saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-018', name: 'Medproc Marketing cc',                         saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-019', name: 'Access Medical (Pty) Ltd',                     saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-020', name: 'Abafazi Healthcare Services (Pty) Ltd',        saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-021', name: 'Unicore Holdings (Pty) Ltd',                   saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-022', name: 'Supra Healthcare Johannesburg (Pty) Ltd',      saLocalManufacturer: false, contactEmail: null },
-  { supplierCode: 'RT75-023', name: 'Zwashu Holdings (trading as Zwashu Health)',   saLocalManufacturer: false, contactEmail: null },
+  { supplierCode: 'RT75-001', name: 'Medi-Core Technologies (Pty) Ltd',             saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100001', bbbeeLevel: BbbeeLevel.LEVEL_2  },
+  { supplierCode: 'RT75-004', name: 'Medtex SA (Pty) Ltd',                          saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100004', bbbeeLevel: BbbeeLevel.LEVEL_2  },
+  { supplierCode: 'RT75-005', name: 'Ikhaka Medical (Pty) Ltd',                     saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100005', bbbeeLevel: BbbeeLevel.LEVEL_3  },
+  { supplierCode: 'RT75-006', name: 'Sebenzani Trading (Pty) Ltd',                  saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100006', bbbeeLevel: BbbeeLevel.EME      },
+  { supplierCode: 'RT75-007', name: 'Meddreg Technology cc',                        saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100007', bbbeeLevel: BbbeeLevel.LEVEL_4  },
+  { supplierCode: 'RT75-008', name: 'Medilac Group (Pty) Ltd',                      saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100008', bbbeeLevel: BbbeeLevel.LEVEL_3  },
+  { supplierCode: 'RT75-009', name: 'Chemical World (Pty) Ltd',                     saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100009', bbbeeLevel: BbbeeLevel.LEVEL_2  },
+  { supplierCode: 'RT75-010', name: '1 Stop Medical Supplies cc',                   saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100010', bbbeeLevel: BbbeeLevel.EME      },
+  { supplierCode: 'RT75-011', name: 'Crystal Pier Trading 148 (Pty) Ltd',           saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100011', bbbeeLevel: BbbeeLevel.LEVEL_4  },
+  { supplierCode: 'RT75-012', name: 'Unami Solutions (Pty) Ltd',                    saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100012', bbbeeLevel: BbbeeLevel.LEVEL_3  },
+  { supplierCode: 'RT75-013', name: 'Quality Medical (Pty) Ltd',                    saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100013', bbbeeLevel: BbbeeLevel.LEVEL_2  },
+  { supplierCode: 'RT75-014', name: 'Modiga Med (Pty) Ltd',                         saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100014', bbbeeLevel: BbbeeLevel.LEVEL_4  },
+  { supplierCode: 'RT75-015', name: 'Evergreen Latex cc',                           saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100015', bbbeeLevel: BbbeeLevel.QSE      },
+  { supplierCode: 'RT75-016', name: 'Zwanga Tor (Pty) Ltd',                         saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100016', bbbeeLevel: BbbeeLevel.LEVEL_3  },
+  { supplierCode: 'RT75-017', name: 'Biocor Hospital Supplies (Pty) Ltd',           saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100017', bbbeeLevel: BbbeeLevel.LEVEL_2  },
+  { supplierCode: 'RT75-018', name: 'Medproc Marketing cc',                         saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100018', bbbeeLevel: BbbeeLevel.QSE      },
+  { supplierCode: 'RT75-019', name: 'Access Medical (Pty) Ltd',                     saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100019', bbbeeLevel: BbbeeLevel.LEVEL_3  },
+  { supplierCode: 'RT75-020', name: 'Abafazi Healthcare Services (Pty) Ltd',        saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100020', bbbeeLevel: BbbeeLevel.EME      },
+  { supplierCode: 'RT75-021', name: 'Unicore Holdings (Pty) Ltd',                   saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100021', bbbeeLevel: BbbeeLevel.LEVEL_4  },
+  { supplierCode: 'RT75-022', name: 'Supra Healthcare Johannesburg (Pty) Ltd',      saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100022', bbbeeLevel: BbbeeLevel.LEVEL_3  },
+  { supplierCode: 'RT75-023', name: 'Zwashu Holdings (trading as Zwashu Health)',   saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100023', bbbeeLevel: BbbeeLevel.EME      },
   // ── Empuma Batho Pele JV (operator) ──────────────────────────────────────
   {
     supplierCode: 'RT75-024',
     name: 'Empuma Batho Pele Joint Venture',
     contactEmail: 'cindy@empuma.co.za',
     saLocalManufacturer: false,
+    csdNumber: 'MAAA0100024',
+    bbbeeLevel: BbbeeLevel.LEVEL_2,
   },
-  { supplierCode: 'RT75-025', name: 'Unitrade 1032 cc',                             saLocalManufacturer: false, contactEmail: null },
+  { supplierCode: 'RT75-025', name: 'Unitrade 1032 cc',                             saLocalManufacturer: false, contactEmail: null, csdNumber: 'MAAA0100025', bbbeeLevel: BbbeeLevel.LEVEL_4  },
 ]
 
 // ─── CONTRACT LINES ────────────────────────────────────────────────────────────
@@ -443,10 +464,60 @@ const GAUTENG_FACILITIES: FacilityInput[] = [
   { name: 'Tshepong Clinic',                         facilityCode: 'GP-TSH-050', type: FacilityType.CLINIC,                   tier: FacilityTier.STANDARD,  districtCode: 'DC42', address: 'Tshepong, Sebokeng, Sedibeng, 1983',            latitude: -26.5900, longitude: 27.8133 },
 ]
 
+// ─── PROGRAMMES ──────────────────────────────────────────────────────────────
+// Seed canonical programme records so the programme picker has real data.
+// Upserted on contractRef (unique) — idempotent on re-run.
+
+const PROGRAMMES = [
+  {
+    contractRef:   'RT75-2025',
+    name:          'RT75-2025 National Condom Programme',
+    shortName:     'RT75-2025',
+    sector:        ProgrammeSector.HEALTH,
+    status:        ProgrammeStatus.ACTIVE,
+    contractStart: new Date('2024-04-01'),
+    contractEnd:   new Date('2027-03-31'),
+  },
+  {
+    contractRef:   'NACOSA-ARV-2025',
+    name:          'NACOSA ARV Programme',
+    shortName:     'NACOSA ARV',
+    sector:        ProgrammeSector.HEALTH,
+    status:        ProgrammeStatus.ACTIVE,
+    contractStart: new Date('2025-01-01'),
+    contractEnd:   new Date('2025-12-31'),
+  },
+]
+
+// ─── TEST USERS (dev / staging only) ─────────────────────────────────────────
+// These UserProfile rows require matching Supabase auth.users rows.
+// For local dev: create via `supabase auth admin create-user` or the Supabase
+// dashboard. The id must match the auth.users.id exactly.
+//
+// NACOSA test PM — used to validate programme isolation:
+//   only NACOSA ARV should appear in the programme picker for this account.
+//
+// Fixed UUID so the seed stays deterministic across environments.
+const NACOSA_PM_ID = 'a1b2c3d4-e5f6-7890-abcd-ef0000000001'
+
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 
 async function main() {
   console.log('Seeding NHSCP database...\n')
+
+  // Programmes
+  for (const prog of PROGRAMMES) {
+    await prisma.programme.upsert({
+      where:  { contractRef: prog.contractRef },
+      update: { name: prog.name, shortName: prog.shortName, sector: prog.sector, status: prog.status, contractStart: prog.contractStart, contractEnd: prog.contractEnd },
+      create: prog,
+    })
+  }
+  console.log(`✓ ${PROGRAMMES.length} programmes`)
+
+  const programmeByContractRef = Object.fromEntries(
+    (await prisma.programme.findMany()).map(p => [p.contractRef, p])
+  )
 
   // Provinces
   for (const p of PROVINCES) {
@@ -500,7 +571,11 @@ async function main() {
 
   // Products
   for (const p of PRODUCTS) {
-    await prisma.product.upsert({ where: { sku: p.sku }, update: p, create: p })
+    await prisma.product.upsert({
+      where: { sku: p.sku },
+      update: { name: p.name, category: p.category, tenderRef: p.tenderRef, manufacturer: p.manufacturer, countryOfOrigin: p.countryOfOrigin, shelfLifeDays: p.shelfLifeDays, unitOfMeasure: p.unitOfMeasure, unitsPerCarton: p.unitsPerCarton, innName: p.innName ?? null, emlListed: p.emlListed },
+      create: p,
+    })
   }
   console.log(`✓ ${PRODUCTS.length} RT75-2025 products`)
 
@@ -512,8 +587,8 @@ async function main() {
   for (const s of RT75_SUPPLIERS) {
     await prisma.supplier.upsert({
       where: { supplierCode: s.supplierCode },
-      update: { name: s.name, saLocalManufacturer: s.saLocalManufacturer, active: true },
-      create: { name: s.name, supplierCode: s.supplierCode, saLocalManufacturer: s.saLocalManufacturer, active: true },
+      update: { name: s.name, saLocalManufacturer: s.saLocalManufacturer, active: true, csdNumber: s.csdNumber ?? null, bbbeeLevel: s.bbbeeLevel ?? null },
+      create: { name: s.name, supplierCode: s.supplierCode, saLocalManufacturer: s.saLocalManufacturer, active: true, csdNumber: s.csdNumber ?? null, bbbeeLevel: s.bbbeeLevel ?? null },
     })
   }
   console.log(`✓ ${RT75_SUPPLIERS.length} RT75-2025 suppliers (${RT75_SUPPLIERS.filter(s => s.saLocalManufacturer).length} SA local manufacturers)`)
@@ -549,6 +624,28 @@ async function main() {
     })
   }
   console.log(`✓ ${GAUTENG_FACILITIES.length} Gauteng pilot facilities`)
+
+  // Test users (dev / staging only)
+  // UserProfile.id must match Supabase auth.users.id.
+  // Create the auth user separately (Supabase dashboard or CLI):
+  //   email: nacosa.pm@test.nhscp.co.za  password: NhscpTest2025!
+  await prisma.userProfile.upsert({
+    where:  { id: NACOSA_PM_ID },
+    update: { email: 'nacosa.pm@test.nhscp.co.za', name: 'NACOSA Test PM', role: UserRole.PROVINCIAL_MANAGER, active: true },
+    create: { id: NACOSA_PM_ID, email: 'nacosa.pm@test.nhscp.co.za', name: 'NACOSA Test PM', role: UserRole.PROVINCIAL_MANAGER, active: true },
+  })
+  console.log('✓ NACOSA test PM user profile')
+
+  // UserProgrammeAccess: NACOSA PM → NACOSA ARV only
+  const nacosaProg = programmeByContractRef['NACOSA-ARV-2025']
+  if (nacosaProg) {
+    await prisma.userProgrammeAccess.upsert({
+      where:  { userId_programmeId: { userId: NACOSA_PM_ID, programmeId: nacosaProg.id } },
+      update: { role: UserRole.PROVINCIAL_MANAGER },
+      create: { userId: NACOSA_PM_ID, programmeId: nacosaProg.id, role: UserRole.PROVINCIAL_MANAGER },
+    })
+    console.log('✓ NACOSA test PM programme access (NACOSA ARV only)')
+  }
 
   console.log('\nSeeding complete.')
 }

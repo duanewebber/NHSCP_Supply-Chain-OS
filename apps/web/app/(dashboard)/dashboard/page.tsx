@@ -24,6 +24,9 @@ export default async function DashboardPage() {
     openDemandWindowCount,
     openDemandWindows,
     openStockoutAlerts,
+    bbbeeCompliantCount,
+    csdRegisteredCount,
+    auditEventsToday,
   ] = await Promise.all([
     prisma.healthFacility.count({ where: { active: true, onboarded: true } }),
     prisma.stockLevel.aggregate({
@@ -77,10 +80,16 @@ export default async function DashboardPage() {
         product: { select: { name: true } },
         facility: { select: { name: true } },
       },
-      orderBy: [
-        { urgency: 'asc' },    // Postgres enum: CRITICAL < URGENT < NORMAL by definition order
-        { createdAt: 'desc' }, // newest first within same urgency
-      ],
+      orderBy: [{ createdAt: 'desc' }],
+    }),
+    prisma.supplier.count({
+      where: { active: true, bbbeeLevel: { in: ['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'EME', 'QSE'] } },
+    }),
+    prisma.supplier.count({
+      where: { active: true, csdNumber: { not: null } },
+    }),
+    prisma.auditLog.count({
+      where: { createdAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) } },
     }),
   ])
 
@@ -230,6 +239,34 @@ export default async function DashboardPage() {
         <CompactKpi label="Allocated" value={totalAllocated.toLocaleString()} sub="reserved for orders" accent="#8b5cf6" />
         <CompactKpi label="Total Orders" value={totalOrders.toString()} sub={pendingApproval > 0 ? `${pendingApproval} need approval` : 'All processed'} accent={pendingApproval > 0 ? '#f59e0b' : '#22c55e'} urgent={pendingApproval > 0} />
         <CompactKpi label="In Transit" value={inTransit.toString()} sub={`${deliveriesByStatus['DELIVERED'] ?? 0} delivered`} accent="#f97316" />
+      </div>
+
+      {/* Compliance strip */}
+      <div className="grid grid-cols-3 gap-3">
+        <Link href="/compliance">
+          <CompactKpi
+            label="B-BBEE Compliant"
+            value={`${bbbeeCompliantCount} / 25`}
+            sub="Level ≤4, EME or QSE"
+            accent="#16a34a"
+          />
+        </Link>
+        <Link href="/compliance">
+          <CompactKpi
+            label="CSD Registered"
+            value={`${csdRegisteredCount} / 25`}
+            sub="Central Supplier Database"
+            accent="#2563eb"
+          />
+        </Link>
+        <Link href="/audit">
+          <CompactKpi
+            label="Audit Events"
+            value={auditEventsToday.toLocaleString('en-ZA')}
+            sub="last 24 hours"
+            accent="#7c3aed"
+          />
+        </Link>
       </div>
 
       {/* Demand Windows KPI strip */}

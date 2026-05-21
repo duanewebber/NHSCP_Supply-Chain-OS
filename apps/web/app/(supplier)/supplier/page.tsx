@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeId } from '@/lib/programme'
 
 export default async function SupplierPortalPage() {
   const supabase = createClient()
@@ -11,15 +12,17 @@ export default async function SupplierPortalPage() {
   const profile = await prisma.userProfile.findUnique({ where: { id: user.id } })
   if (!profile?.supplierId) redirect('/login')
 
+  const programmeId = getProgrammeId()
+
   const [supplier, contractLines, declarations] = await Promise.all([
     prisma.supplier.findUnique({ where: { id: profile.supplierId } }),
     prisma.contractLine.findMany({
-      where: { supplierId: profile.supplierId, programmeId: 'prog_rt75_2025' },
+      where: { supplierId: profile.supplierId, programmeId },
       include: { product: true },
       orderBy: { product: { name: 'asc' } },
     }),
     prisma.supplierStockDeclaration.findMany({
-      where: { supplierId: profile.supplierId, programmeId: 'prog_rt75_2025' },
+      where: { supplierId: profile.supplierId, programmeId },
       include: { product: true },
       orderBy: { declaredAt: 'desc' },
       take: 10,
