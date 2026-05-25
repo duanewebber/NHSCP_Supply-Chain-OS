@@ -51,11 +51,12 @@ function SectorIcon({ sector }: { sector: string }) {
   }
 }
 
-const STATUS_PILL: Record<string, { label: string; color: string }> = {
-  ACTIVE:    { label: 'Active',    color: '#22c55e' },
-  DRAFT:     { label: 'Draft',     color: '#94a3b8' },
-  SUSPENDED: { label: 'Suspended', color: '#f59e0b' },
-  CLOSED:    { label: 'Closed',    color: '#ef4444' },
+// Tailwind class strings — avoids inline style mixing
+const STATUS_PILL: Record<string, { label: string; cls: string }> = {
+  ACTIVE:    { label: 'Active',    cls: 'bg-green-500/10 text-green-500 border border-green-500/25' },
+  DRAFT:     { label: 'Draft',     cls: 'bg-slate-400/10 text-slate-400 border border-slate-400/25' },
+  SUSPENDED: { label: 'Suspended', cls: 'bg-amber-500/10 text-amber-500 border border-amber-500/25' },
+  CLOSED:    { label: 'Closed',    cls: 'bg-red-500/10 text-red-500 border border-red-500/25' },
 }
 
 export default async function SelectProgrammePage() {
@@ -83,76 +84,63 @@ export default async function SelectProgrammePage() {
       })
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 16px' }}>
-      <style>{`
-        .prog-form { display: block; }
-        .prog-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s; width: 100%; display: block; }
-        .prog-card:hover { border-color: #2a8c31; background: #243b2b; }
-        .prog-card:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
-      `}</style>
+    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-4 py-8">
       {/* Header */}
-      <div style={{ marginBottom: '40px', textAlign: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '16px' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#1e6e25', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="mb-10 text-center">
+        <div className="flex items-center justify-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-[10px] bg-[#1e6e25] flex items-center justify-center">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
             </svg>
           </div>
-          <span style={{ color: '#f1f5f9', fontWeight: 700, fontSize: '20px', letterSpacing: '-0.02em' }}>NHSCP Supply Chain</span>
+          <span className="text-slate-100 font-bold text-xl tracking-tight">NHSCP Supply Chain</span>
         </div>
-        <p style={{ color: '#94a3b8', fontSize: '14px', margin: 0 }}>Select a programme to continue</p>
+        <p className="text-slate-400 text-sm">Select a programme to continue</p>
       </div>
 
       {/* Cards */}
       {programmes.length === 0 ? (
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '12px', padding: '40px', textAlign: 'center', maxWidth: '400px' }}>
-          <p style={{ color: '#f1f5f9', fontWeight: 600, margin: '0 0 8px' }}>No programmes assigned</p>
-          <p style={{ color: '#64748b', fontSize: '13px', margin: 0 }}>Contact your administrator to gain access.</p>
+        <div className="bg-slate-800 border border-slate-700 rounded-xl p-10 text-center max-w-[400px]">
+          <p className="text-slate-100 font-semibold mb-2">No programmes assigned</p>
+          <p className="text-slate-500 text-[13px]">Contact your administrator to gain access.</p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px', width: '100%', maxWidth: '740px' }}>
+        <div
+          className="grid gap-4 w-full max-w-[740px]"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}
+        >
           {programmes.map((prog) => {
-            const status = STATUS_PILL[prog.status] ?? { label: prog.status, color: '#94a3b8' }
+            const status = STATUS_PILL[prog.status] ?? { label: prog.status, cls: 'bg-slate-400/10 text-slate-400 border border-slate-400/25' }
             return (
               <form
                 key={prog.id}
                 action={selectProgramme.bind(null, prog.id)}
-                className="prog-form"
+                className="block"
               >
                 <button
                   type="submit"
-                  className="prog-card"
+                  className="bg-slate-800 border border-slate-700 rounded-xl p-5 cursor-pointer text-left transition-colors duration-150 w-full block hover:border-[#2a8c31] hover:bg-[#243b2b] focus-visible:outline-2 focus-visible:outline-[#4ade80] focus-visible:outline-offset-2"
                   aria-label={`Select programme: ${prog.name}`}
                 >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <div style={{ color: '#4ade80', background: '#14532d', borderRadius: '8px', padding: '8px', display: 'flex' }}>
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="text-green-400 bg-[#14532d] rounded-lg p-2 flex">
                       <SectorIcon sector={prog.sector} />
                     </div>
-                    <span style={{
-                      display: 'inline-flex', alignItems: 'center',
-                      padding: '2px 8px', borderRadius: '999px',
-                      fontSize: '11px', fontWeight: 600,
-                      background: `${status.color}20`, color: status.color,
-                      border: `1px solid ${status.color}40`,
-                    }}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${status.cls}`}>
                       {status.label}
                     </span>
                   </div>
 
-                  <p style={{ color: '#f1f5f9', fontWeight: 700, fontSize: '16px', margin: '0 0 4px', letterSpacing: '-0.01em' }}>
+                  <p className="text-slate-100 font-bold text-base mb-1 tracking-tight">
                     {prog.name}
                   </p>
 
-                  <p style={{ color: '#64748b', fontSize: '12px', margin: '0 0 12px', fontFamily: 'monospace' }}>
+                  <p className="text-slate-500 text-xs mb-3 font-mono">
                     {prog.contractRef}
                   </p>
 
                   {prog.shortName && (
-                    <span style={{
-                      display: 'inline-flex', padding: '2px 8px', borderRadius: '4px',
-                      fontSize: '11px', fontWeight: 600, letterSpacing: '0.05em',
-                      background: '#1e3a5f', color: '#60a5fa',
-                    }}>
+                    <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold tracking-[0.05em] bg-[#1e3a5f] text-blue-400">
                       {prog.shortName}
                     </span>
                   )}
@@ -164,7 +152,7 @@ export default async function SelectProgrammePage() {
       )}
 
       {/* Footer */}
-      <p style={{ color: '#334155', fontSize: '12px', marginTop: '32px' }}>
+      <p className="text-slate-700 text-xs mt-8">
         Batho Pele Group · National Health Supply Programmes
       </p>
     </div>

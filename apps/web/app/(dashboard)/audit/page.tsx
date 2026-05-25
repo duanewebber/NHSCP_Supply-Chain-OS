@@ -8,20 +8,21 @@ const AUDIT_ACTIONS: AuditAction[] = [
   'LOGIN', 'LOGOUT', 'EXPORT', 'IMPORT',
 ]
 
-const ACTION_BADGE: Record<AuditAction, { bg: string; text: string }> = {
-  CREATE:   { bg: '#1e3a5f', text: '#93c5fd' },
-  UPDATE:   { bg: '#1e3a5f', text: '#93c5fd' },
-  APPROVE:  { bg: '#14532d', text: '#86efac' },
-  DELETE:   { bg: '#450a0a', text: '#fca5a5' },
-  REJECT:   { bg: '#450a0a', text: '#fca5a5' },
-  DISPATCH: { bg: '#78350f', text: '#fcd34d' },
-  DELIVER:  { bg: '#78350f', text: '#fcd34d' },
-  ALLOCATE: { bg: '#4c1d95', text: '#c4b5fd' },
-  RESOLVE:  { bg: '#4c1d95', text: '#c4b5fd' },
-  LOGIN:    { bg: '#1e293b', text: '#94a3b8' },
-  LOGOUT:   { bg: '#1e293b', text: '#94a3b8' },
-  EXPORT:   { bg: '#4c1d95', text: '#c4b5fd' },
-  IMPORT:   { bg: '#4c1d95', text: '#c4b5fd' },
+// Tailwind class strings for each action badge — avoids inline style mixing
+const ACTION_BADGE: Record<AuditAction, string> = {
+  CREATE:   'bg-[#1e3a5f] text-blue-300',
+  UPDATE:   'bg-[#1e3a5f] text-blue-300',
+  APPROVE:  'bg-green-950 text-green-300',
+  DELETE:   'bg-red-950 text-red-300',
+  REJECT:   'bg-red-950 text-red-300',
+  DISPATCH: 'bg-amber-900 text-yellow-300',
+  DELIVER:  'bg-amber-900 text-yellow-300',
+  ALLOCATE: 'bg-violet-950 text-violet-300',
+  RESOLVE:  'bg-violet-950 text-violet-300',
+  LOGIN:    'bg-slate-800 text-slate-400',
+  LOGOUT:   'bg-slate-800 text-slate-400',
+  EXPORT:   'bg-violet-950 text-violet-300',
+  IMPORT:   'bg-violet-950 text-violet-300',
 }
 
 function buildUrl(base: string, params: Record<string, string | undefined>): string {
@@ -71,25 +72,24 @@ export default async function AuditPage({ searchParams }: PageProps) {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold" style={{ color: '#0f172a' }}>Audit Log</h1>
-        <p className="text-sm mt-1" style={{ color: '#64748b' }}>PFMA immutable audit trail — all system events</p>
+        <h1 className="text-2xl font-bold text-slate-900">Audit Log</h1>
+        <p className="text-sm mt-1 text-slate-500">PFMA immutable audit trail — all system events</p>
       </div>
 
       {/* Filter bar */}
       <form method="GET" className="mb-4 flex items-center gap-3">
-        <label htmlFor="action-filter" className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>
+        <label htmlFor="action-filter" className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           Action
         </label>
         <select
           id="action-filter"
           name="action"
           defaultValue={actionFilter ?? ''}
-          className="px-3 py-1.5 text-sm rounded-md border"
-          style={{ border: '1px solid #e2e8f0', background: '#ffffff', color: '#0f172a' }}
+          className="px-3 py-1.5 text-sm rounded-md border border-slate-200 bg-white text-slate-900"
         >
           <option value="">All actions</option>
           {AUDIT_ACTIONS.map(a => (
-            <option key={a} value={a} style={actionFilter === a ? { fontWeight: 700 } : {}}>
+            <option key={a} value={a} className={actionFilter === a ? 'font-bold' : ''}>
               {a}
             </option>
           ))}
@@ -97,38 +97,37 @@ export default async function AuditPage({ searchParams }: PageProps) {
         <input type="hidden" name="page" value="1" />
         <button
           type="submit"
-          className="px-3 py-1.5 text-xs font-semibold rounded-md"
-          style={{ background: '#0f172a', color: '#ffffff' }}
+          className="px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-900 text-white"
         >
           Filter
         </button>
         {actionFilter && (
-          <a href="/audit" className="text-xs" style={{ color: '#64748b' }}>Clear filter</a>
+          <a href="/audit" className="text-xs text-slate-500">Clear filter</a>
         )}
       </form>
 
       {/* Table */}
-      <div className="rounded-xl overflow-hidden mb-4" style={{ background: '#ffffff', border: '1px solid #e2e8f0' }}>
+      <div className="rounded-xl overflow-hidden mb-4 bg-white border border-slate-200">
         <table className="w-full text-sm">
           <thead>
-            <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>Timestamp</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>Action</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>Entity</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>User</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: '#64748b' }}>Notes</th>
+            <tr className="border-b border-slate-200 bg-slate-50">
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Timestamp</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Action</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Entity</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">User</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Notes</th>
             </tr>
           </thead>
           <tbody>
             {entries.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-sm" style={{ color: '#94a3b8' }}>
+                <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-400">
                   No audit entries found.
                 </td>
               </tr>
             )}
             {entries.map((entry) => {
-              const badge = ACTION_BADGE[entry.action] ?? { bg: '#1e293b', text: '#94a3b8' }
+              const badgeCls = ACTION_BADGE[entry.action] ?? 'bg-slate-800 text-slate-400'
               const notes = entry.notes
                 ? entry.notes.length > 60
                   ? entry.notes.slice(0, 60) + '…'
@@ -142,45 +141,39 @@ export default async function AuditPage({ searchParams }: PageProps) {
                 : null
 
               return (
-                <tr key={entry.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td className="px-4 py-3 text-xs font-mono whitespace-nowrap" style={{ color: '#64748b' }}>
+                <tr key={entry.id} className="border-b border-slate-100">
+                  <td className="px-4 py-3 text-xs font-mono whitespace-nowrap text-slate-500">
                     {entry.createdAt.toLocaleString('en-ZA')}
                   </td>
                   <td className="px-4 py-3">
-                    <span
-                      className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider"
-                      style={{ background: badge.bg, color: badge.text }}
-                    >
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider ${badgeCls}`}>
                       {entry.action}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {beforeAfter ? (
                       <details>
-                        <summary className="cursor-pointer" style={{ listStyle: 'none', color: '#0f172a' }}>
+                        <summary className="cursor-pointer list-none text-slate-900">
                           <span className="font-medium">{entry.entityType}</span>
-                          <span style={{ color: '#94a3b8' }}> · </span>
+                          <span className="text-slate-400"> · </span>
                           <span className="font-mono text-[10px]">{entry.entityId}</span>
                         </summary>
-                        <pre
-                          className="font-mono text-xs p-3 mt-2 rounded overflow-x-auto"
-                          style={{ background: '#f8fafc', color: '#334155', maxWidth: '400px' }}
-                        >
+                        <pre className="font-mono text-xs p-3 mt-2 rounded overflow-x-auto bg-slate-50 text-slate-700 max-w-[400px]">
                           {beforeAfter}
                         </pre>
                       </details>
                     ) : (
                       <span>
-                        <span className="font-medium" style={{ color: '#0f172a' }}>{entry.entityType}</span>
-                        <span style={{ color: '#94a3b8' }}> · </span>
-                        <span className="font-mono text-[10px]" style={{ color: '#64748b' }}>{entry.entityId}</span>
+                        <span className="font-medium text-slate-900">{entry.entityType}</span>
+                        <span className="text-slate-400"> · </span>
+                        <span className="font-mono text-[10px] text-slate-500">{entry.entityId}</span>
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs" style={{ color: '#64748b' }}>
+                  <td className="px-4 py-3 text-xs text-slate-500">
                     {entry.userEmail ?? 'System'}
                   </td>
-                  <td className="px-4 py-3 text-xs" style={{ color: '#64748b' }}>
+                  <td className="px-4 py-3 text-xs text-slate-500">
                     {notes}
                   </td>
                 </tr>
@@ -192,33 +185,31 @@ export default async function AuditPage({ searchParams }: PageProps) {
 
       {/* Pagination */}
       <div className="flex items-center justify-between">
-        <p className="text-xs" style={{ color: '#64748b' }}>
+        <p className="text-xs text-slate-500">
           Page {page} of {totalPages} · {total.toLocaleString('en-ZA')} total entries
         </p>
         <div className="flex items-center gap-2">
           {prevUrl ? (
             <a
               href={prevUrl}
-              className="px-3 py-1.5 text-xs font-medium rounded-md"
-              style={{ background: '#f1f5f9', color: '#0f172a', border: '1px solid #e2e8f0' }}
+              className="px-3 py-1.5 text-xs font-medium rounded-md bg-slate-100 text-slate-900 border border-slate-200"
             >
               ← Previous
             </a>
           ) : (
-            <span className="px-3 py-1.5 text-xs font-medium rounded-md" style={{ color: '#94a3b8', border: '1px solid #f1f5f9' }}>
+            <span className="px-3 py-1.5 text-xs font-medium rounded-md text-slate-400 border border-slate-100">
               ← Previous
             </span>
           )}
           {nextUrl ? (
             <a
               href={nextUrl}
-              className="px-3 py-1.5 text-xs font-medium rounded-md"
-              style={{ background: '#f1f5f9', color: '#0f172a', border: '1px solid #e2e8f0' }}
+              className="px-3 py-1.5 text-xs font-medium rounded-md bg-slate-100 text-slate-900 border border-slate-200"
             >
               Next →
             </a>
           ) : (
-            <span className="px-3 py-1.5 text-xs font-medium rounded-md" style={{ color: '#94a3b8', border: '1px solid #f1f5f9' }}>
+            <span className="px-3 py-1.5 text-xs font-medium rounded-md text-slate-400 border border-slate-100">
               Next →
             </span>
           )}
