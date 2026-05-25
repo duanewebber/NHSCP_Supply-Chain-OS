@@ -7,7 +7,14 @@ import { prisma } from '@/lib/prisma'
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
 
+// Allowlist format: prog_ followed by lowercase alphanumeric + underscores, 1–64 chars.
+// Cheap guard that prevents DB hits on malformed / injection inputs.
+const PROGRAMME_ID_RE = /^prog_[a-z0-9_]{1,64}$/
+
 export async function selectProgramme(programmeId: string): Promise<void> {
+  // Validate format before touching the DB
+  if (!PROGRAMME_ID_RE.test(programmeId)) redirect('/select-programme')
+
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -37,8 +44,16 @@ export async function selectProgramme(programmeId: string): Promise<void> {
     })
     if (!programme || programme.status !== 'ACTIVE') redirect('/select-programme')
   } catch (err) {
-    // redirect() throws a NEXT_REDIRECT — rethrow it; catch everything else
-    if (err instanceof Error && err.message === 'NEXT_REDIRECT') throw err
+    // Next.js redirect() throws an error with a NEXT_REDIRECT digest — rethrow it.
+    // Checking the digest is more reliable than matching the message string across versions.
+    if (
+      err instanceof Error &&
+      'digest' in err &&
+      typeof (err as { digest?: string }).digest === 'string' &&
+      (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+    ) {
+      throw err
+    }
     console.error('[selectProgramme] DB error:', err)
     redirect('/select-programme?error=server')
   }
