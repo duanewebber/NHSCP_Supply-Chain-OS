@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeContext } from '@/lib/programme'
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
   PENDING:    { label: 'Pending',     className: 'bg-gray-100 text-gray-600' },
@@ -12,7 +13,9 @@ const STATUS_STYLE: Record<string, { label: string; className: string }> = {
 }
 
 export default async function DeliveriesPage() {
+  const ctx = await getProgrammeContext()
   const deliveries = await prisma.delivery.findMany({
+    where: { programmeId: ctx.programmeId },
     include: {
       facility: { include: { district: true } },
       lines: true,
