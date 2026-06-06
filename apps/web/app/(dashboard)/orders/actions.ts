@@ -8,7 +8,6 @@ import { generateToken, podTokenExpiresAt } from '@/lib/tokens'
 import { sendWhatsApp } from '@/lib/whatsapp'
 import { audit } from '@/lib/audit'
 import { assignOrderNumber } from '@/lib/orderRef'
-import { getProgrammeContext } from '@/lib/programme'
 
 async function requireAdmin() {
   const supabase = createClient()
@@ -23,7 +22,6 @@ export async function createOrder(formData: FormData) {
   const admin = await requireAdmin()
 
   const facilityId      = formData.get('facilityId')      as string
-  const programmeId     = formData.get('programmeId')      as string
   const requiredByRaw   = formData.get('requiredBy')       as string
   const notes           = (formData.get('notes')           as string) || null
   const fundId          = (formData.get('fundId')          as string) || null
@@ -31,7 +29,6 @@ export async function createOrder(formData: FormData) {
   const motivationText  = (formData.get('motivationText')  as string) || null
 
   if (!facilityId) throw new Error('Facility required')
-  if (!programmeId) throw new Error('Programme ID required')
   if ((orderType === 'EMERGENCY' || orderType === 'BUY_OUT') && !motivationText) {
     throw new Error('Motivation text is required for EMERGENCY and BUY_OUT orders')
   }
@@ -50,7 +47,7 @@ export async function createOrder(formData: FormData) {
   const order = await prisma.order.create({
     data: {
       facilityId,
-      programmeId,
+      programmeId:    'prog_rt75_2025',
       fundId,
       status:         'SUBMITTED',
       submittedAt:    new Date(),
@@ -92,7 +89,7 @@ export async function approveOrder(formData: FormData) {
     where: { id: orderId },
     include: { lines: true },
   })
-  if (!order || !['SUBMITTED', 'UNDER_REVIEW'].includes(order.status)) throw new Error('Order cannot be approved in its current state')
+  if (!order || order.status !== 'SUBMITTED') throw new Error('Order not in SUBMITTED state')
 
   // Approve each line at requested quantity, then allocate in StockLevel
   await prisma.$transaction(async (tx) => {
