@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeContext } from '@/lib/programme'
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
   ACTIVE:    { label: 'Active',    className: 'bg-green-50 text-green-700' },
@@ -17,7 +18,9 @@ function fmt(amount: number, currency: string) {
 }
 
 export default async function FundsPage() {
+  const ctx = await getProgrammeContext()
   const funds = await prisma.fund.findMany({
+    where: { programmeId: ctx.programmeId },
     include: {
       orders: {
         include: { lines: true, deliveries: { include: { lines: true } } },

@@ -22,6 +22,7 @@ export async function createOrder(formData: FormData) {
   const admin = await requireAdmin()
 
   const facilityId      = formData.get('facilityId')      as string
+  const programmeId     = formData.get('programmeId')      as string
   const requiredByRaw   = formData.get('requiredBy')       as string
   const notes           = (formData.get('notes')           as string) || null
   const fundId          = (formData.get('fundId')          as string) || null
@@ -29,6 +30,7 @@ export async function createOrder(formData: FormData) {
   const motivationText  = (formData.get('motivationText')  as string) || null
 
   if (!facilityId) throw new Error('Facility required')
+  if (!programmeId) throw new Error('Programme ID required')
   if ((orderType === 'EMERGENCY' || orderType === 'BUY_OUT') && !motivationText) {
     throw new Error('Motivation text is required for EMERGENCY and BUY_OUT orders')
   }
@@ -47,7 +49,7 @@ export async function createOrder(formData: FormData) {
   const order = await prisma.order.create({
     data: {
       facilityId,
-      programmeId:    'prog_rt75_2025',
+      programmeId,
       fundId,
       status:         'SUBMITTED',
       submittedAt:    new Date(),
@@ -89,7 +91,7 @@ export async function approveOrder(formData: FormData) {
     where: { id: orderId },
     include: { lines: true },
   })
-  if (!order || order.status !== 'SUBMITTED') throw new Error('Order not in SUBMITTED state')
+  if (!order || !['SUBMITTED', 'UNDER_REVIEW'].includes(order.status)) throw new Error('Order cannot be approved in its current state')
 
   // Approve each line at requested quantity, then allocate in StockLevel
   await prisma.$transaction(async (tx) => {
