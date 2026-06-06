@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
+import { getProgrammeContext } from '@/lib/programme'
 import { StockoutAlertsPanel } from './StockoutAlertsPanel'
 
 export default async function DashboardPage() {
   const supabase = createClient()
   await supabase.auth.getUser()
 
+  const ctx = await getProgrammeContext()
   const now = new Date()
 
   const [
@@ -33,11 +35,12 @@ export default async function DashboardPage() {
       where: { warehouseId: { not: null } },
       _sum: { quantityOnHand: true, quantityAllocated: true },
     }),
-    prisma.order.groupBy({ by: ['status'], _count: { id: true } }),
-    prisma.delivery.groupBy({ by: ['status'], _count: { id: true } }),
+    prisma.order.groupBy({ by: ['status'], where: { programmeId: ctx.programmeId }, _count: { id: true } }),
+    prisma.delivery.groupBy({ by: ['status'], where: { programmeId: ctx.programmeId }, _count: { id: true } }),
     prisma.order.findMany({
       take: 8,
       orderBy: { createdAt: 'desc' },
+      where: { programmeId: ctx.programmeId },
       include: { facility: { include: { district: true } }, lines: true },
     }),
     prisma.stockLevel.findMany({
@@ -46,7 +49,7 @@ export default async function DashboardPage() {
       orderBy: { expiryDate: 'asc' },
       take: 5,
     }),
-    prisma.fund.findMany({ where: { status: 'ACTIVE' }, select: { id: true, donorName: true, amountCommitted: true, currency: true, endDate: true } }),
+    prisma.fund.findMany({ where: { status: 'ACTIVE', programmeId: ctx.programmeId }, select: { id: true, donorName: true, amountCommitted: true, currency: true, endDate: true } }),
     prisma.stockLevel.groupBy({
       by: ['productId'],
       where: { warehouseId: { not: null } },
@@ -62,9 +65,9 @@ export default async function DashboardPage() {
       where: { facilityId: { not: null } },
       select: { facilityId: true, productId: true, quantityOnHand: true, quantityAllocated: true },
     }),
-    prisma.demandWindow.count({ where: { status: 'OPEN' } }),
+    prisma.demandWindow.count({ where: { status: 'OPEN', programmeId: ctx.programmeId } }),
     prisma.demandWindow.findMany({
-      where: { status: 'OPEN' },
+      where: { status: 'OPEN', programmeId: ctx.programmeId },
       include: {
         magicTokens: {
           select: {
@@ -185,7 +188,7 @@ export default async function DashboardPage() {
         <div>
           <h1 className="text-xl font-bold" style={{ color: '#0f172a', letterSpacing: '-0.02em' }}>Control Tower</h1>
           <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
-            {now.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            {ctx.programmeName} · {now.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         </div>
         <Link href="/orders/new" className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold text-white transition-colors" style={{ background: '#1e6e25' }}>
