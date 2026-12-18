@@ -141,4 +141,24 @@ describe('selectProgramme', () => {
 
     expect(redirect).toHaveBeenCalledWith('/select-programme')
   })
+
+  // Security: format guard must reject malformed inputs without touching the DB
+  it.each([
+    ['empty string', ''],
+    ['SQL injection attempt', "'; DROP TABLE programmes; --"],
+    ['path traversal', '../../../etc/passwd'],
+    ['oversized input', 'prog_' + 'a'.repeat(200)],
+    ['wrong prefix', 'programme_rt75_2025'],
+  ])('redirects without DB hit for malformed id: %s', async (_label, badId) => {
+    const { redirect } = await import('next/navigation')
+    const { prisma } = await import('@/lib/prisma')
+
+    const { selectProgramme } = await import('../actions')
+    await selectProgramme(badId)
+
+    expect(redirect).toHaveBeenCalledWith('/select-programme')
+    expect(prisma.userProfile.findUnique).not.toHaveBeenCalled()
+    expect(prisma.userProgrammeAccess.count).not.toHaveBeenCalled()
+    expect(prisma.programme.findUnique).not.toHaveBeenCalled()
+  })
 })
