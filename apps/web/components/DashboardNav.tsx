@@ -61,7 +61,17 @@ const NAV_SECTIONS: NavSection[] = [
   },
 ]
 
-export default function DashboardNav({ userEmail, userRole }: { userEmail: string; userRole: AppRole }) {
+export default function DashboardNav({
+  userEmail,
+  userRole,
+  programmeName,
+  programmeContractRef = '',
+}: {
+  userEmail: string
+  userRole: AppRole
+  programmeName: string
+  programmeContractRef?: string
+}) {
   const pathname = usePathname()
   const router = useRouter()
 
@@ -83,9 +93,22 @@ export default function DashboardNav({ userEmail, userRole }: { userEmail: strin
               <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-bold leading-none tracking-widest" style={{ color: '#f1f5f9' }}>NHSCP</p>
             <p className="text-[10px] mt-1 tracking-wider font-medium" style={{ color: '#475569' }}>RT75-2025 · PILOT</p>
+            {programmeName && (
+              <div
+                className="mt-2 px-2 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase truncate"
+                style={{ background: '#14532d', color: '#4ade80', maxWidth: '100%' }}
+              >
+                {programmeName}
+              </div>
+            )}
+            {programmeContractRef && (
+              <p className="text-[9px] font-mono mt-0.5 truncate" style={{ color: '#4b7c52' }}>
+                {programmeContractRef}
+              </p>
+            )}
           </div>
         </div>
       </div>

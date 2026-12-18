@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { createOrder } from '../actions'
+import { getProgrammeContext } from '@/lib/programme'
 
 export default async function NewOrderPage() {
+  const ctx = await getProgrammeContext()
+
   const [facilities, funds, stockLines] = await Promise.all([
     prisma.healthFacility.findMany({
       where: { active: true, onboarded: true },
@@ -46,7 +49,7 @@ export default async function NewOrderPage() {
         </Link>
         <div>
           <h1 className="text-xl font-bold text-gray-900">New Order</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Create a replenishment order for a facility</p>
+          <p className="text-sm text-gray-500 mt-0.5">Create a replenishment order for a facility — {ctx.programmeName}</p>
         </div>
       </div>
 
@@ -64,6 +67,7 @@ export default async function NewOrderPage() {
           <p className="text-sm text-gray-500 mb-6">Select the facility and products to replenish.</p>
 
           <form action={createOrder} className="space-y-6">
+            <input type="hidden" name="programmeId" value={ctx.programmeId} />
 
             {/* Facility */}
             <div>

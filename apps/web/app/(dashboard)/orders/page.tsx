@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeContext } from '@/lib/programme'
+import { approveOrder } from './actions'
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
   DRAFT:               { label: 'Draft',              className: 'bg-gray-100 text-gray-600' },
@@ -14,8 +16,11 @@ const STATUS_STYLE: Record<string, { label: string; className: string }> = {
 }
 
 export default async function OrdersPage() {
+  const ctx = await getProgrammeContext()
+
   const [orders, counts] = await Promise.all([
     prisma.order.findMany({
+      where: { programmeId: ctx.programmeId },
       include: {
         facility: { include: { district: true } },
         lines: true,
@@ -24,6 +29,7 @@ export default async function OrdersPage() {
     }),
     prisma.order.groupBy({
       by: ['status'],
+      where: { programmeId: ctx.programmeId },
       _count: { id: true },
     }),
   ])
@@ -124,9 +130,22 @@ export default async function OrdersPage() {
                         : '—'}
                     </td>
                     <td className="px-5 py-2 text-right">
-                      <Link href={`/orders/${order.id}`} className="text-xs text-brand-600 hover:underline font-medium">
-                        View →
-                      </Link>
+                      <div className="inline-flex items-center gap-3">
+                        {order.status === 'SUBMITTED' && (
+                          <form action={approveOrder}>
+                            <input type="hidden" name="orderId" value={order.id} />
+                            <button
+                              type="submit"
+                              className="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700 hover:bg-green-100 transition-colors border border-green-200"
+                            >
+                              Quick Approve
+                            </button>
+                          </form>
+                        )}
+                        <Link href={`/orders/${order.id}`} className="text-xs text-brand-600 hover:underline font-medium">
+                          View →
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 )

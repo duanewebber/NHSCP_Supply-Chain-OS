@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
+import { getProgrammeContext } from '@/lib/programme'
 
 export default async function DemandWindowsPage() {
+  const ctx = await getProgrammeContext()
   const windows = await prisma.demandWindow.findMany({
+    where: { programmeId: ctx.programmeId },
     include: {
       declaration: { include: { product: true, supplier: true } },
       magicTokens: { select: { used: true } },
